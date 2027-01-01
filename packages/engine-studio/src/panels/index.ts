@@ -4,6 +4,7 @@ export { ContextMenu, type Entry, type MenuAsked, type OpenMenu } from "./Contex
 export { layoutCommands } from "../editor/layoutCommands";
 export { createLayout, sidesOf, useLayout, usePage, useRoom, Workspace, type Layout, type LayoutStore, type Panel, type Side, type Spot, type WorkspaceWords } from "./Workspace";
 export { arrowMoves, BrushSettings, Chosen, LayerList, opensMenu, PIXEL_MENU, ToolBar, TOOLS, useBrush, useEasel, withGhosts, withLive, type Brush, type Paintable, type Tool } from "./painting";
+export { StepList } from "./TreeWindow";
 export { STYLE } from "./style";
 export { pressed, runCommand, type Args, type Command } from "../editor/command";
 export { wrongSettings, SECTIONS, FIELDS } from "../editor/fields";

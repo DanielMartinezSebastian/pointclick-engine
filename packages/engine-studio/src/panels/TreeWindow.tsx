@@ -3,6 +3,7 @@
 import { useState, type MouseEvent } from "react";
 import { SECTIONS } from "../editor/fields";
 import type { Result } from "../result";
+import type { Step } from "../stage/history";
 import type { Piece, Stage, StageState } from "../stage/stage";
 import { useWords, type Word } from "./words";
 
@@ -32,21 +33,28 @@ export function Tree({ stage, here, state: { selected, picked, busy }, onMenu, t
   })}{here.filter(({ group }) => !group).map(row)}</ul>;
 }
 
-const PLAIN: Record<string, Word> = { x: "Sitio", y: "Sitio", depthRow: "Profundidad", height: "Altura", angle: "Giro", lit: "Reacciona a la luz de la sala", paint: "Pintado", roomColours: "Colores de la sala", timeline: "Orden de los fotogramas", "settings.elevation": "Vista desde arriba", "settings.clip": "Movimiento", "settings.frames": "Fotogramas", "settings.fps": "Por segundo", "settings.tint": "Teñido", "settings.customPalette": "Paleta" };
+const PLAIN: Record<string, Word> = { x: "Sitio", y: "Sitio", depthRow: "Profundidad", height: "Altura", angle: "Giro", lit: "Reacciona a la luz de la sala", paint: "Pintado", roomColours: "Colores de la sala", timeline: "Orden de los fotogramas", "settings.elevation": "Vista desde arriba", "settings.clip": "Movimiento", "settings.frames": "Fotogramas", "settings.fps": "Por segundo", "settings.tint": "Teñido", "settings.customPalette": "Paleta", "settings.customPattern": "Trama", "settings.patternSpace": "Trama", "settings.angle": "Giro", "settings.size": "Lienzo", "settings.height": "Lienzo", "settings.span": "Encuadre", "settings.targetX": "Encuadre", "settings.targetY": "Encuadre", "settings.targetZ": "Encuadre", "settings.sizing": "Tamaño", "settings.tallUnits": "Tamaño", "settings.originX": "Origen", "settings.originY": "Origen", "settings.originZ": "Origen" };
 const FIELD = new Map(SECTIONS.flatMap(({ fields }) => fields.map(({ key, label }) => [`settings.${key}`, label])));
 /** What a step did, in a few words. */
-export function stepName(keys: readonly string[], t: (word: string) => string): string {
-  const names = [...new Set(keys.map((key) => t(PLAIN[key] ?? FIELD.get(key) ?? key.replace(/^settings\./, ""))))]; return !names.length ? t("Como llegó") : names.length > 3 ? `${names.slice(0, 2).join(", ")} ${t("y")} ${names.length - 2} ${t("más")}` : names.join(", ");
+export function stepName(keys: readonly string[], t: (word: Word) => string): string {
+  const names = [...new Set(keys.map((key) => t(PLAIN[key] ?? FIELD.get(key) ?? key.replace(/^settings\./, "") as Word)))]; return !names.length ? t("Como llegó") : names.length > 3 ? `${names.slice(0, 2).join(", ")} ${t("y")} ${names.length - 2} ${t("más")}` : names.join(", ");
+}
+
+/** What has been done, step by step: pressing one goes back to it, and the one where it is can be given a name. */
+export function StepList({ steps, at, onGo, onName, t }: { t: (word: Word) => string; steps: readonly Pick<Step, "keys" | "at" | "name">[]; at: number; onGo: (step: number) => void; onName: (step: number, name: string) => void }) {
+  return <>
+    <ol className="pce-studio-steps" aria-label={t("Historial")}>{steps.map((step, i) => <li key={`${i} ${step.at}`} data-later={i > at || undefined}>
+      <button type="button" aria-current={i === at ? "step" : undefined} onClick={() => onGo(i)}><span>{step.name ?? stepName(step.keys, t)}</span><small>{new Date(step.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></button>
+    </li>)}</ol>
+    <label className="pce-studio-pick"><span>{t("Nombre")}</span><input key={`${at} ${steps[at]?.at} ${steps[at]?.name ?? ""}`} type="text" aria-label={t("Nombre de este paso")} placeholder={t("Para encontrarlo luego")} defaultValue={steps[at]?.name ?? ""} onBlur={(e) => { if (e.target.value !== (steps[at]?.name ?? "")) onName(at, e.target.value); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>
+  </>;
 }
 
 export function HistoryPanel({ stage, piece, state, tell }: { stage: Stage; piece: Piece; state: StageState; tell: Tell }) {
   const t = useWords(), history = state.histories[piece.id]; if (!history) return null; const { steps, at } = history;
   return <>
     <p>{t("Solo de")} «{piece.name}». {t("Pulsa un paso para volver a él: lo demás no cambia.")}</p>
-    <ol className="pce-studio-steps" aria-label={t("Historial")}>{steps.map((step, i) => <li key={`${i} ${step.at}`} data-later={i > at || undefined}>
-      <button type="button" aria-current={i === at ? "step" : undefined} onClick={() => tell(stage.go(piece.id, i))}><span>{step.name ?? stepName(step.keys, t)}</span><small>{new Date(step.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></button>
-    </li>)}</ol>
-    <label className="pce-studio-pick"><span>{t("Nombre")}</span><input key={`${piece.id} ${at} ${steps[at]?.name ?? ""}`} type="text" aria-label={t("Nombre de este paso")} placeholder={t("Para encontrarlo luego")} defaultValue={steps[at]?.name ?? ""} onBlur={(e) => { if (e.target.value !== (steps[at]?.name ?? "")) stage.nameStep(piece.id, at, e.target.value); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>
+    <StepList key={piece.id} t={t} steps={steps} at={at} onGo={(step) => tell(stage.go(piece.id, step))} onName={(step, name) => tell(stage.nameStep(piece.id, step, name))} />
     <button type="button" onClick={() => tell(stage.variant(piece.id, at))}>{t("Sacar una variante")}</button>
   </>;
 }

@@ -9,7 +9,7 @@ import { SAMPLES, SHEET_SAMPLES, type Sample } from "./samples";
 import SheetView from "./SheetView";
 import { FORMATS_OF_CANVAS, formatOf, heightIn, lookAt, type CanvasFormat } from "@pointclick-engine/engine-studio/pixel";
 import { PartsPanel, SizePanel, ViewsPanel, type Body } from "./BigModel";
-import { applyLayers, arrowMoves, BrushSettings, Chosen, countPainted, ContextMenu, createEasel, createLayout, beatAt, beatsOf, done, failed, frameChanged, layerOf, layoutCommands, opensMenu, PIXEL_MENU, usePage, withGhosts, type Beat, type Entry, type FrameChange, type MenuAsked, type OpenMenu, type Timeline, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
+import { applyLayers, arrowMoves, BrushSettings, Chosen, countPainted, ContextMenu, createEasel, createLayout, beatAt, beatsOf, done, failed, frameChanged, layerOf, layoutCommands, opensMenu, PIXEL_MENU, usePage, withGhosts, type Beat, type Entry, type FrameChange, type MenuAsked, type OpenMenu, type Timeline, frameCleared, fromText, LayerList, MenuBar, pixelCommands, pixelsOf, pressed, runCommand, SECTIONS, sidesOf, StepList, STYLE, toAseprite, ToolBar, toText, TOOLS, useBrush, useEasel, useLayout, useRoom, withLive, Workspace, wrongSettings, type Args, type Board, type Command, type Layers, type Paintable, type Panel, type Result, type TextPicture, type Tool } from "@pointclick-engine/engine-studio/panels";
 import { useMediaQuery } from "@pointclick-engine/engine-renderer-r3f";
 import OrbitViewer from "./OrbitViewer";
 import { useHistory } from "./useHistory";
@@ -479,6 +479,7 @@ export default function PixelCharacterLab() {
           </>)}
     </>) },
     { id: "paint", title: "Capas", spot: "right/1", render: () => <LayerList lit easel={easel} target={visible} layers={paint} frames={count} index={visible} has={(id, i) => pixelsOf(paint.find((one) => one.id === id)?.pixels, seenOf(settings), i) !== undefined} onFrame={seek} tell={told} t={(word) => word} /> },
+    { id: "history", title: "Historial", spot: "right/1", render: () => <><p>Pulsa un paso para volver a él.</p><StepList t={(word) => word} steps={history.steps} at={history.at} onGo={history.jump} onName={history.name} /></> },
     { id: "scene", title: "Escena", spot: "right/1", render: () => inPanel(<>
           {section("Escenario", true, <StagePanel stage={stageTool} onHeight={drawTall} onMatch={matchStage} onPalette={wearStagePalette} onSave={() => void saveScene()} />)}
     </>) },
@@ -496,6 +497,9 @@ export default function PixelCharacterLab() {
     ...([["kit", "Kit completo (ZIP)", "Ctrl+S"], ["sheet", "Hoja PNG"], ["frame", "Este fotograma"], ["gif", "GIF animado"], ["json", "JSON"]] as const).map(([what, label, keys]): Command => ({ id: `export.${what}`, menu: "export", section: "export", label, ...(keys ? { keys } : {}), ...now(idle, "Espera un momento."), run: async () => { await exportAs(what); return say(); } })),
     { id: "edit.undo", menu: "edit", section: "history", label: "Deshacer", keys: "Ctrl+Z", ...now(history.undo, "No hay nada que deshacer."), run: () => { history.go(-1); return say(); } },
     { id: "edit.redo", menu: "edit", section: "history", label: "Rehacer", keys: "Ctrl+Shift+Z", ...now(history.redo, "No hay nada que rehacer."), run: () => { history.go(1); return say(); } },
+    { id: "history.list", menu: "edit", section: "history", label: "history.list", silent: true, args: "() → { at, steps }: what was changed at each step, and the names that were given", run: () => done({ at: history.at, steps: history.steps.map(({ keys, at, name }, step) => ({ step, keys, when: new Date(at).toISOString(), ...(name ? { name } : {}) })) }) },
+    { id: "history.go", menu: "edit", section: "history", label: "history.go", silent: true, args: "{ step }: everything as it was then", run: ({ step }) => (history.jump(Number(step)) ? say() : failed("no-such-step", `There is no step ${String(step)}.`, `There are ${history.steps.length}, from 0, and it is at ${history.at}.`)) },
+    { id: "history.name", menu: "edit", section: "history", label: "history.name", silent: true, args: "{ step?, name }: a name for a step, to find it again", run: ({ step, name }) => (history.name(step === undefined ? history.at : Number(step), String(name ?? "")) ? say() : failed("no-such-step", `There is no step ${String(step)}.`)) },
     { id: "edit.unpaint", menu: "edit", section: "paint", label: "Quitar lo pintado en este fotograma", ...now(touched > 0, "Aquí no hay nada pintado."), run: () => { setPaint(frameCleared(paintNow.current, seenOf(settings), visible)); return say(); } },
     { id: "edit.unpaint-all", menu: "edit", section: "paint", label: "Quitar todo lo pintado", ...now(paint.length > 0, "No hay nada pintado."), run: () => { setPaint(UNPAINTED); return say(); } },
     { id: "export.aseprite", menu: "export", section: "export", label: "Archivo de Aseprite", ...now(idle, "Espera un momento."), args: "{ data? } → its layers and its frames. data: the file itself too, in base64", run: ({ data }) => {
