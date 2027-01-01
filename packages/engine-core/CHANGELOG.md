@@ -28,6 +28,7 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `GameSceneHotspot.model`: the model of the scene that a hotspot is part of, for the editor to take them together. `validateContent` warns if it is not there (`unknown-model`).
 - `characters` in the content (`GameCharacter`): who is made of a GLB, with the clip for each moment, gestures for the scripts and who is played (`lead`). `GameRuntime.getCharacters()`; `withWork` and `validateContent` know of them.
 - `/advanced`: `useCharacterStore` and `getCharacterState`.
 - `GameScene.models`: things with volume, GLB files or plain shapes (`box`, `cylinder`, `ramp`, `stairs`). What is `solid` closes the way and what can be climbed is another height of the floor, for routes, for the keyboard and without a screen.

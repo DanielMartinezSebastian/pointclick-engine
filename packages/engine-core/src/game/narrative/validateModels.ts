@@ -8,6 +8,7 @@ const SHAPES: readonly unknown[] = ["box", "cylinder", "ramp", "stairs"];
 /** The models of a scene and its camera in perspective: numbers that are numbers, and sizes that are something. */
 export function validateSceneModels(ctx: ValidationCtx, scene: GameSceneConfig, base: string): void {
   const models = scene.models ?? [];
+  for (const { id, model } of scene.hotspots ?? []) if (model !== undefined && !models.some((one) => one.id === model)) report(ctx, "warning", "unknown-model", `${base} > hotspot:${id} > model`, `the model "${model}" does not exist in the scene`);
   checkDuplicates(ctx, "model", base, models.map(({ id }) => id));
   for (const model of models) {
     const at = `${base} > model:${model.id}`, bad = (key: string, message: string) => report(ctx, "error", "invalid-model", `${at} > ${key}`, message);

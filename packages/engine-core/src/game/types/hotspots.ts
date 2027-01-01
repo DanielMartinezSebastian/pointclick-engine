@@ -73,6 +73,8 @@ export interface GameSceneHotspot {
   cursor?: string | readonly { name: string; when?: Condition }[];
   /** Plane of the scene (`ScenePlane.id`) it belongs to: its box follows the image of the plane. */
   plane?: string;
+  /** Model of the scene (`SceneModel.id`) it is part of: the editor moves, turns, resizes, copies and removes them together. */
+  model?: string;
 }
 
 /** Which way an NPC looks at rest. */

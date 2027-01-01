@@ -39,5 +39,6 @@ describe("models of a scene", () => {
     expect(codes(room([crate], { camera: { view: { position: [0, 5, 10], target: [0, 1, 0] } } }))).toEqual([]);
     expect(codes(room([{ ...crate, scale: 0 }, { id: "x", position: [0, 0, 0], shape: "blob" as never }]))).toEqual(["invalid-model", "invalid-model"]);
     expect(codes(room([crate, crate]))).toHaveLength(1); expect(codes(room([], { camera: { view: { position: [0, 1, 0], target: [0, 1, 0], fov: 200 } } }))).toEqual(["invalid-camera-view", "invalid-camera-view"]);
+    const touch = { id: "lid", label: "lid", position: crate.position, halfSize: crate.position, model: "crate" }, lost = (models: SceneModel[]) => validateContent({ scenes: [room(models, { hotspots: [touch] })], items: [], dialogues: [] }).filter(({ code }) => code === "unknown-model").map(({ severity }) => severity); expect(lost([crate])).toEqual([]); expect(lost([])).toEqual(["warning"]);
   });
 });
