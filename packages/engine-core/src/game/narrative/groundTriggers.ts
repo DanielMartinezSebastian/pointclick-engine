@@ -1,10 +1,20 @@
 import type { GameEvent } from "../events/types";
+import type { GameRuntime } from "../runtime/types";
+import type { GroundArea } from "../types";
 import { activeGroundAreas, BODY_REST_HEIGHT, floorAt, isInGroundArea } from "../logic/groundAreas";
 import { getInputLockState } from "../state/inputLockStore";
 import { useSceneStore } from "../state/sceneStore";
 import type { Script } from "./actions";
 import { pickBranch } from "./branches";
 import { getConditionContext } from "./conditions";
+
+/** The areas of this scene that would do something now if somebody trod on them. */
+export const areasToTread = (): GroundArea[] => activeGroundAreas(useSceneStore.getState().scene.ground).filter((area) => !area.blocked && pickBranch(area.onEnter, getConditionContext()) !== null);
+/** What happens on walking into an area, without walking: for whoever plays by orders. */
+export function treadArea(runtime: GameRuntime, areaId: string): void {
+  const area = areasToTread().find(({ id }) => id === areaId), script = area && pickBranch(area.onEnter, getConditionContext()); if (!script) return;
+  runtime.emit({ type: "ground:areaEntered", areaId, interrupts: true }); runtime.runScript(script, { interrupt: true });
+}
 
 /**
  * Tells when someone enters or leaves the areas of the floor and runs their `onEnter`, which cuts whatever was being done (walking to an object, for

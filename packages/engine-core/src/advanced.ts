@@ -42,4 +42,5 @@ export type { SpritePose } from "./game/state";
 export { seededRandom } from "./game/logic/seededRandom";
 export { chance, setChance } from "./game/logic/chance";
 /** What an agent sees and does in a game that is running. Headless, `createAgent` (`/testing`). */
+export { treadArea } from "./game/narrative/groundTriggers";
 export { agentOver, type AgentAction, type AgentDriver, type AgentPlayer, type AgentResult, type AgentView, type Observation, type Outcome } from "./game/agent/agent";

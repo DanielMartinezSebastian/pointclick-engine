@@ -1,5 +1,6 @@
 // A game for somebody who does not know the solution, without a screen. For AI agents, and for `explore`.
 import { agentOver, type AgentAction, type AgentPlayer, type AgentView } from "../game/agent/agent";
+import { treadArea } from "../game/narrative/groundTriggers";
 import type { GameContent } from "../game/narrative/validateContent";
 import { createPlaythrough, type Playthrough, type PlaythroughOptions } from "./playthrough";
 
@@ -22,6 +23,7 @@ export async function createAgent(content: GameContent, options: AgentOptions = 
       case "pickUp": return play.pickUp(action.id);
       case "choose": return play.choose(action.answer);
       case "go": return play.goThrough(action.exit);
+      case "tread": return treadArea(play.runtime, action.area), play.settle();
     }
   };
   const player = agentOver({ runtime: play.runtime, perform }, options);

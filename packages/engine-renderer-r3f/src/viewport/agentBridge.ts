@@ -1,6 +1,6 @@
 // `window.__pointclick`: the same look and the same orders as `createAgent`, over the game that is on the page. It plays; it does not change the content, and it does not write anything down.
 import { getDialogueState, getGameRuntime, getInputLockState, getPauseState, getPlacedItemsState, getSceneState, getSpeechState, type GameRuntime } from "@pointclick-engine/engine-core";
-import { agentOver, type AgentAction, type AgentPlayer, type AgentResult, type Observation, type Outcome } from "@pointclick-engine/engine-core/advanced";
+import { agentOver, treadArea, type AgentAction, type AgentPlayer, type AgentResult, type Observation, type Outcome } from "@pointclick-engine/engine-core/advanced";
 
 export type GoThrough = (transitionId: string, targetSceneId: string) => void;
 const LOOK_MS = 50, QUIET = 4, PATIENCE_MS = 90_000, DOOR_MS = 850;
@@ -45,7 +45,8 @@ function driverOf(runtime: GameRuntime, go: GoThrough) {
         case "combine": return runtime.executeCommand({ type: "inventory:combine", itemId: action.item, withItemId: action.with });
         case "pickUp": { const placed = getPlacedItemsState().items.find(({ id }) => id === action.id); if (placed) runtime.executeCommand({ type: "inventory:pickup", itemId: placed.itemId, placedItemId: placed.id }); return; }
         case "choose": return runtime.executeCommand({ type: "dialogue:choose", index: action.answer });
-        case "go": { const exit = getSceneState().scene.transitions?.find(({ id }) => id === action.exit); if (exit) go(exit.id, exit.targetSceneId); }
+        case "go": { const exit = getSceneState().scene.transitions?.find(({ id }) => id === action.exit); if (exit) go(exit.id, exit.targetSceneId); return; }
+        case "tread": return treadArea(runtime, action.area);
       }
     });
     // A door does not open again until a moment later (`useTransitionSystem`).

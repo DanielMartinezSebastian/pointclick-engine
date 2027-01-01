@@ -5,6 +5,7 @@ import { getConditionContext, type ConditionContext } from "../narrative/conditi
 import { getAvailableVerbs, hasItemRule, isHotspotVisible } from "../narrative/hotspots";
 import { evaluateTransitionGate, getSceneRuleContext } from "../narrative/sceneRules";
 import { pickBranch } from "../narrative/branches";
+import { areasToTread } from "../narrative/groundTriggers";
 import { getDialogueState } from "../state/dialogueStore";
 import { getInventoryState } from "../state/inventoryStore";
 import { getPlacedItemsState } from "../state/placedItemsReactiveStore";
@@ -20,7 +21,9 @@ export type AgentAction =
   | { do: "combine"; item: string; with: string }
   | { do: "pickUp"; id: string }
   | { do: "choose"; answer: number }
-  | { do: "go"; exit: string };
+  | { do: "go"; exit: string }
+  /** Walking over a part of the floor where something happens (`GroundArea.onEnter`). */
+  | { do: "tread"; area: string };
 
 /** What the answer to an order is. `code` does not change; `message` and `hint` are to be read. */
 export type AgentResult<T> = { ok: true; value: T } | { ok: false; error: { code: AgentErrorCode; message: string; hint?: string } };
@@ -113,6 +116,7 @@ function reader(runtime: GameRuntime, { texts, inside = false }: AgentView) {
     }
     for (const item of lying()) out.push({ action: { do: "pickUp", id: item.id }, text: `pick up: ${nameOf(item.itemId)}` });
     for (const exit of scene.transitions ?? []) if (!inside || evaluateTransitionGate(exit, rules).allowed) out.push({ action: { do: "go", exit: exit.id }, text: `go to: ${exit.targetSceneId}` });
+    for (const { id } of areasToTread()) out.push({ action: { do: "tread", area: id }, text: `walk over: ${id}` });
     for (const [i, a] of items.entries()) {
       const item = defined(a) as CombinableItem | undefined;
       for (const verb of new Set([...(item?.use ? ["use"] : []), ...Object.keys(item?.verbs ?? {})])) if (pickBranch(verb === "use" ? item!.use ?? item!.verbs?.use : item!.verbs?.[verb], ctx)) out.push({ action: { do: "item", verb, item: a }, text: `${verb}: ${nameOf(a)} (carried)` });
@@ -141,7 +145,7 @@ export function agentOver(driver: AgentDriver, options: AgentView = {}): AgentPl
       await driver.rest?.();
       const legal = legalActions();
       if (!legal.some((one) => same(one.action, action))) {
-        const alike = legal.filter((one) => one.action.do === action?.do).map(({ action }) => JSON.stringify(action)), known = ["interact", "item", "combine", "pickUp", "choose", "go"].includes(action?.do);
+        const alike = legal.filter((one) => one.action.do === action?.do).map(({ action }) => JSON.stringify(action)), known = ["interact", "item", "combine", "pickUp", "choose", "go", "tread"].includes(action?.do);
         return { ok: false, error: { code: known ? "not-now" : "no-such-action", message: `This cannot be done now: ${JSON.stringify(action)}.`, hint: alike.length ? `Like it, there are: ${alike.slice(0, 12).join(" ")}` : `Now there are: ${[...new Set(legal.map(({ action }) => action.do))].join(", ") || "none"}.` } };
       }
       heard.length = 0; events.length = 0; nothing = false; const [scene, left] = runtime.inside(() => [getSceneState().sceneId, carried()] as const);
