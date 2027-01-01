@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { useThree } from "@react-three/fiber";
 import { AnimationMixer, MathUtils, Mesh, type Object3D } from "three";
 import { evaluateCondition, useInventoryStateStore, usePlacedItemsStateStore, useSceneStore, useWorldStateStore, type GameVec3, type SceneModel } from "@pointclick-engine/engine-core";
 import { useEffect, useFrame } from "../game";
@@ -39,9 +38,7 @@ function Shape({ model: { shape = "box", size = ONE, color = PLAIN }, cast, rece
 
 /** What the scene has with volume (`GameScene.models`). Each one is a group called `model:<id>`. */
 export function SceneModels() {
-  const models = useVisibleModels(), gl = useThree((s) => s.gl), any = models.length > 0;
-  // A scene with volume has shadows without the host having to know.
-  useEffect(() => { if (any) gl.shadowMap.enabled = true; }, [gl, any]);
+  const models = useVisibleModels();
   return <>{models.map((model) => {
     const { id, position, rotation, scale = 1, src, animation, castShadow = true, receiveShadow = true } = model;
     return <group key={`${id} ${src ?? ""}`} name={`model:${id}`} position={position} rotation={rotation ? (rotation.map((degrees) => MathUtils.degToRad(degrees)) as GameVec3) : [0, 0, 0]} scale={scale}>

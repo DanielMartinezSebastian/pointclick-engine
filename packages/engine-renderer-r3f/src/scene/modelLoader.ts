@@ -19,5 +19,7 @@ export function loadSceneModel(src: string): Promise<LoadedSceneModel> {
   if (!one) { one = open(src); opened.set(src, one); one.catch(() => opened.delete(src)); }
   return one;
 }
-/** Every model of a scene, ready. Never rejects: one that is missing does not stop the scene. */
-export const preloadModels = (scene: Pick<GameScene, "models">): Promise<void> => Promise.all((scene.models ?? []).flatMap(({ src }) => (src ? [loadSceneModel(src).catch((error: unknown) => { console.warn(`[models] ${src}`, error); })] : []))).then(() => undefined);
+/** Those files, ready. Never rejects: one that is missing does not stop the scene. */
+export const preloadFiles = (files: readonly string[]): Promise<void> => Promise.all([...new Set(files)].map((src) => loadSceneModel(src).catch((error: unknown) => { console.warn(`[models] ${src}`, error); }))).then(() => undefined);
+/** Every model of a scene, ready. */
+export const preloadModels = (scene: Pick<GameScene, "models">): Promise<void> => preloadFiles((scene.models ?? []).flatMap(({ src }) => (src ? [src] : [])));

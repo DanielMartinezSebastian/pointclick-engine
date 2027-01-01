@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- What has volume in a scene casts its shadow also after the viewport is drawn again.
 - The thumbnail of a saved game is seen through the camera of now, also if its scene brought another one.
 - The speech bubble can always be read: its letters never measure less than 15 pixels of the screen, it stays inside the picture, it goes over the head when there is no room
   beside it, it stays with whoever speaks if the camera moves, and somebody else's opens on the side where the player is not.
@@ -35,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The characters of the content are drawn: they look where they go, their steps keep up with them, and in a painted room they take their turn among the planes and have a shadow on its floor.
+- `CharacterDefinition.modelFiles`: what its model opens, to be loaded with the scene.
+- `/advanced`: `carrierOf` and `onTheSpot`.
 - The models of a scene and its camera in perspective (`GameScene.models`, `camera.view`) are drawn, loaded before the curtain goes up and lit by `lighting`. Whoever has no models downloads nothing for them.
 - `/advanced`: `SceneModels`, `SceneViewCamera`, `SceneVolumeLights`, `loadSceneModel`, `shapeGeometry` and `copyGameFrame`.
 - `setStudioGame`: what a game gives to whoever works on it (rooms, moments, items), for the menus of `?editor`.

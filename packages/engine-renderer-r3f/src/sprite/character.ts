@@ -56,6 +56,8 @@ export interface CharacterDefinition {
    * `modelCharacter`. The lights and shadows made for sprites do not apply to it.
    */
   model?: ComponentType<CharacterModelProps>;
+  /** The GLB files that its model opens: they are loaded with the scene, before the curtain goes up. */
+  modelFiles?: readonly string[];
   clips: Record<CharacterDirection, CharacterClip>;
   /** Clip played while the character speaks and stands idle. */
   speaking?: CharacterClip;

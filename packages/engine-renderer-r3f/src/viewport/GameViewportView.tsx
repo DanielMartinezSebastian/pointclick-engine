@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useRef, useState, type ComponentProps, type ComponentType, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
-import { getPauseState, useDialogueStore, useInputLockStore, useInventoryUiStore, usePartyStore, usePauseStore, useSceneStore } from "@pointclick-engine/engine-core";
+import { getPauseState, useDialogueStore, useInputLockStore, useInventoryUiStore, usePauseStore, useSceneStore } from "@pointclick-engine/engine-core";
 import { useEffect, claimEvents, GameContext, hasKeyboard, useGameScope, useLayoutEffect } from "../game";
 
 import { DialogueChoices, type DialogueChoicesProps } from "../components/DialogueChoices";
@@ -35,6 +35,7 @@ import { SceneBackgroundPlane } from "../scene/SceneBackgroundPlane";
 import { CameraController, CameraFitHeight } from "../scene/SceneCameraControllers";
 import { HotspotAim, type FindHotspot } from "../scene/HotspotAim";
 import { SceneHotspots } from "../scene/SceneHotspots";
+import { PaintedShadow } from "../scene/PaintedShadow";
 import { SceneModels } from "../scene/SceneModels";
 import { SceneNpcs, useVisibleNpcs } from "../scene/SceneNpcs";
 import { SceneViewCamera, SceneVolumeLights } from "../scene/SceneVolume";
@@ -44,6 +45,7 @@ import type { CharacterDefinition } from "../sprite/character";
 import { GameCanvasControl } from "./GameCanvasControl";
 import type { GameViewportController } from "./useGameViewportController";
 import { PLACEHOLDER_CHARACTER } from "../sprite/placeholder";
+import { useCast } from "./useCast";
 import { useScenePreloader, type SceneAhead } from "./useScenePreloader";
 
 /**
@@ -187,7 +189,7 @@ const SKIP_KEYS: readonly string[] = [" ", "."];
 export function GameViewportView({
   controller,
   character: hostCharacter = PLACEHOLDER_CHARACTER,
-  characters,
+  characters: hostCharacters,
   playerVariants,
   sceneAhead,
   debug = controller.debug,
@@ -224,10 +226,9 @@ export function GameViewportView({
   const shown = useStudioOverrides(), lightingQuality = shown.quality ?? hostQuality ?? autoQuality;
   useEffect(() => { const patch = overridesFromSearch(window.location.search); if (Object.keys(patch).length) setStudioOverrides(patch); }, []);
   const paused = usePauseStore((s) => s.paused), studioScene = useSceneStore((s) => s.sceneId);
+  const { character, characters, solid } = useCast(hostCharacter, hostCharacters);
   // A scene with volume may bring its own camera and its own light.
-  const view = useSceneStore((s) => s.scene.camera?.view), volume = useSceneStore((s) => Boolean(s.scene.camera?.view || s.scene.models?.length)), camera = hostCamera ?? (view && <SceneViewCamera view={view} />);
-  // With several playable characters, the one being played (`act.playAs`).
-  const playing = usePartyStore((s) => s.active), character = (playing !== null && characters?.[playing]) || hostCharacter;
+  const view = useSceneStore((s) => s.scene.camera?.view), volume = useSceneStore((s) => Boolean(s.scene.camera?.view || s.scene.models?.length)) || solid, camera = hostCamera ?? (view && <SceneViewCamera view={view} />);
   const hotspotElements = useRef(new Map<string, HTMLElement>()), inputLocked = useInputLockStore((s) => s.inputLocked), talking = useDialogueStore((s) => s.activeDialogueId !== null);
   const {
     sceneBackground,
@@ -351,7 +352,8 @@ export function GameViewportView({
       <Canvas
         gl={{ alpha: false, antialias: true, preserveDrawingBuffer: false }}
         dpr={dpr}
-        shadows={shadows}
+        // A scene with volume has shadows without the host having to know.
+        shadows={shadows || (volume && !hostCamera && "percentage")}
         // While paused no frame runs: no physics, no walks, no animations. The last one stays painted.
         frameloop={paused ? "never" : "always"}
         // Size by offsetWidth/Height: inside a container scaled with CSS (the zoom of the scene editor) the canvas measures what its box does, not
@@ -464,6 +466,7 @@ export function GameViewportView({
             lightingQuality={lightingQuality}
           />
           <SceneModels />
+          {solid && <PaintedShadow />}
           {children}
           <SceneTransitions
             debug={debug}

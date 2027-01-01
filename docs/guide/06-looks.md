@@ -21,6 +21,22 @@ export const ada: CharacterDefinition = {
 
 `stand`, `speaking`, `speakingByDirection` and `idleVariants` add rest poses, talking and fidgeting. `modelCharacter` puts a 3D model in its place.
 
+Somebody made of a GLB with its clips needs no code at all. They go in the content, and an NPC wears them by their `id`:
+
+```ts
+import type { GameCharacter } from "@pointclick-engine/engine-core";
+
+export const robot: GameCharacter = {
+  id: "robot",
+  src: "/models/robot.glb",
+  clips: { idle: "Idle", walk: "Walking" },
+  actions: { wave: { clip: "Wave", seconds: 1.5 } },
+  lead: true,
+};
+```
+
+`createGameRuntime({ characters: [robot], … })`. `lead` is who is played, `actions` are for `act.animate`, `turn` is how many degrees they have to be turned to look ahead, and `pace` how many times their own height they walk in a second, so that their feet do not slide. The editor works out the last two by itself.
+
 ## Light
 
 Turn the ambient down first: a candle does nothing at noon.

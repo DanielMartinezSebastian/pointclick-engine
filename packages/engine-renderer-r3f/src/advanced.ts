@@ -19,6 +19,8 @@ export { SceneGround } from "./scene/SceneGround";
 export { SceneWalls } from "./scene/SceneWalls";
 export { SceneModels } from "./scene/SceneModels";
 export { DEFAULT_VIEW_FOV, fovFor, SceneViewCamera, SceneVolumeLights } from "./scene/SceneVolume";
+/** What a clip moves, and the same clip without going anywhere. */
+export { carrierOf, onTheSpot } from "./sprite/clipMotion";
 export { loadSceneModel, type LoadedSceneModel } from "./scene/modelLoader";
 export { shapeGeometry } from "./scene/shapeGeometry";
 export { SceneWallPlane } from "./scene/SceneWallPlane";
