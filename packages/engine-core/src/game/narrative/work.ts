@@ -51,10 +51,10 @@ export function readWork(value: unknown): GameWork | null {
 /** The content of a game with what was done to it in the editor: `createGameRuntime(withWork(CONTENT, work))`. */
 export function withWork<T extends Partial<GameContent>>(content: T, work: GameWork | null | undefined): T {
   if (!work) return content;
-  const { scenes, items, dialogues } = withChanges({ scenes: content.scenes, items: content.items, dialogues: content.dialogues }, Object.fromEntries(Object.entries(work.changes).filter(([path]) => !path.startsWith("texts/"))));
+  const { scenes, items, dialogues, characters } = withChanges({ scenes: content.scenes, items: content.items, dialogues: content.dialogues, characters: content.characters }, Object.fromEntries(Object.entries(work.changes).filter(([path]) => !path.startsWith("texts/"))));
   // Texts that are new are known too.
   const keys = content.dialogKeys && Object.keys(work.changes).flatMap((path) => { const [kind, , key] = namesOf(path); return kind === "texts" && key ? [key] : []; });
-  return { ...content, ...(keys?.length ? { dialogKeys: new Set([...content.dialogKeys!, ...keys]) } : {}), ...(scenes ? { scenes: scenes.map((scene): GameSceneConfig => { const more = work.sprites[scene.id]; return more?.length ? { ...scene, sprites: [...(scene.sprites ?? []), ...more] } : scene; }) } : {}), ...(items ? { items } : {}), ...(dialogues ? { dialogues } : {}) };
+  return { ...content, ...(keys?.length ? { dialogKeys: new Set([...content.dialogKeys!, ...keys]) } : {}), ...(scenes ? { scenes: scenes.map((scene): GameSceneConfig => { const more = work.sprites[scene.id]; return more?.length ? { ...scene, sprites: [...(scene.sprites ?? []), ...more] } : scene; }) } : {}), ...(items ? { items } : {}), ...(dialogues ? { dialogues } : {}), ...(characters ? { characters } : {}) };
 }
 /** And its texts: `registerDictionaries(textsWithWork(DICTIONARIES, work))`. */
 export function textsWithWork(dictionaries: LocaleDictionaries, work: GameWork | null | undefined): LocaleDictionaries {

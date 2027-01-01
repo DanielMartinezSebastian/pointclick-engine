@@ -59,6 +59,7 @@ Cada ADR es **~30 líneas**. Estructura:
 - [0028 — Varios juegos en una página](0028-game-scopes.md) — cada juego, su ámbito; sin pedirlo, el común de siempre
 - [0027 — API pública y avanzada](0027-public-and-advanced-api.md) — qué es estable, qué puede cambiar y qué no se exporta
 - [0026 — Las escenas dirigidas se quedan en cada juego](0026-directed-scenes-stay-in-games.md) — comparación de BASS y Queen, y por qué no hay un director común
+- [0030 — Los personajes 3D son contenido](0030-characters-as-content.md) — `characters`, sus clips y cómo se sabe su paso
 - [0029 — Los modelos 3D y la cámara son contenido](0029-volume-as-content.md) — `scene.models`, `camera.view` y la vista 3D del editor
 - [0025 — Zonas del suelo y escenas con volumen](0025-floor-areas-and-volume.md) — `ground.areas` (cerradas, con altura o con guion), cámara propia y personajes de mallas
 - [0024 — Física intercambiable](0024-swappable-physics.md) — una plana de serie, sin dependencias, y Rapier aparte para escenas con volumen

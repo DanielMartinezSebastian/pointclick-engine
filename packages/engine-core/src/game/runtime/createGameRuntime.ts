@@ -32,6 +32,7 @@ import { pickBranch } from "../narrative/branches";
 import { getConditionContext } from "../narrative/conditions";
 import { getPartyState } from "../state/partyStore";
 import { isRestoringSnapshot } from "../state/saveGame";
+import { getCharacterState } from "../state/characterStore";
 import { DEFAULT_VERBS, getVerbState } from "../state/verbStore";
 import { registerDialogueCommands } from "../narrative/dialogue";
 import { registerInventoryCommands } from "./inventoryExecutors";
@@ -50,11 +51,12 @@ const formatIssue = (i: ContentIssue): string =>
 function runContentValidation(config: GameRuntimeConfig): void {
   const mode = config.validate ?? (isDevelopment() ? true : false);
   if (mode === false) return;
-  if (!config.scenes?.length && !config.items?.length && !config.dialogues?.length) return;
+  if (!config.scenes?.length && !config.items?.length && !config.dialogues?.length && !config.characters?.length) return;
   const issues = validateContent({
     scenes: config.scenes ?? [],
     items: config.items ?? [],
     ...(config.dialogues ? { dialogues: config.dialogues } : {}),
+    ...(config.characters ? { characters: config.characters } : {}),
     ...(config.dialogKeys ? { dialogKeys: config.dialogKeys } : {}),
     ...(config.verbs ? { verbs: config.verbs } : {}),
     ...(config.players ? { players: config.players } : {}),
@@ -128,6 +130,7 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
   for (const rule of config.rules ?? []) registerRule(rule);
   for (const dlg of config.dialogues ?? []) registerDialogue(dlg);
   getVerbState().setVerbs(config.verbs ?? DEFAULT_VERBS);
+  getCharacterState().setCharacters(Object.fromEntries((config.characters ?? []).map((one) => [one.id, one])));
 
   const bus = new EventBus();
   const commands = new CommandHandler();
@@ -196,6 +199,7 @@ function buildRuntime(config: GameRuntimeConfig, scope: GameScope): GameRuntime 
     getItems: () => Object.fromEntries(itemRegistry),
     getRules: () => Object.fromEntries(ruleRegistry),
     getDialogues: () => Object.fromEntries(dialogueRegistry),
+    getCharacters: () => ({ ...getCharacterState().characters }),
     getPlayerLight: () => config.playerLight,
     getClock: () => clock,
     executeCommand: (cmd) => commands.execute(cmd),

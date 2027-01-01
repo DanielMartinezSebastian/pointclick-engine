@@ -28,6 +28,8 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `characters` in the content (`GameCharacter`): who is made of a GLB, with the clip for each moment, gestures for the scripts and who is played (`lead`). `GameRuntime.getCharacters()`; `withWork` and `validateContent` know of them.
+- `/advanced`: `useCharacterStore` and `getCharacterState`.
 - `GameScene.models`: things with volume, GLB files or plain shapes (`box`, `cylinder`, `ramp`, `stairs`). What is `solid` closes the way and what can be climbed is another height of the floor, for routes, for the keyboard and without a screen.
 - `camera.view`: a camera in perspective, written in the scene, that can go with the player.
 - `/advanced`: `groundWithModels`, `modelArea`, `modelOutline`, `modelCorners`, `modelPoint`, `modelScale` and `hullOf`.

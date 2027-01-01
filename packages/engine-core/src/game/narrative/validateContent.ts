@@ -2,6 +2,7 @@ import type { GameItemConfig, GameSceneConfig } from "../runtime/types";
 import type { Branch } from "./actions";
 import { validateDialogue } from "./validateDialogues";
 import { validateScenePlanes } from "./validatePlanes";
+import { validateCharacters } from "./validateCharacters";
 import { validateSceneModels } from "./validateModels";
 import { validateSceneWeather } from "./validateWeather";
 import { activeWalkable } from "../logic/groundAreas";
@@ -291,6 +292,7 @@ export function validateContent(content: GameContent): ContentIssue[] {
   for (const scene of scenes) validateScene(ctx, scene);
   for (const dlg of dialogues) validateDialogue(ctx, dlg);
   for (const item of items) validateItem(ctx, item);
+  validateCharacters(ctx, content.characters ?? []);
   checkDuplicates(ctx, "verbo", "verbs", (content.verbs ?? []).map((v) => v.id));
   checkDuplicates(ctx, "playable character", "players", (content.players ?? []).map((p) => p.id));
   for (const { id, sceneId, items: carried } of content.players ?? []) {

@@ -16,6 +16,7 @@ import type {
   SceneAtmosphere,
   SceneWeather,
   SceneModel,
+  GameCharacter,
   ScenePlane,
   ScenePixelArt,
   SceneSprite,
@@ -177,6 +178,8 @@ export type GameRuntime = {
   getItems: () => Record<string, GameItemConfig>;
   getRules: () => Record<string, GameRuleConfig>;
   getDialogues: () => Record<string, DialogueDefinition>;
+  /** Those of the content (`GameRuntimeConfig.characters`). */
+  getCharacters: () => Record<string, GameCharacter>;
   /** The light the player carries (`GameRuntimeConfig.playerLight`), or `undefined`. */
   getPlayerLight: () => PlayerLight | undefined;
   /** The clock of the game (over `GameRuntimeConfig.clock`, `systemClock` by default): it stops with the pause. */
@@ -239,6 +242,8 @@ export type GameRuntimeConfig = {
   rules?: GameRuleConfig[];
   /** Dialogue trees (conversations), registered like scenes and items. */
   dialogues?: DialogueDefinition[];
+  /** Who is made of a 3D model, with their clips. Those that are drawn go in the viewport (`characters`). */
+  characters?: GameCharacter[];
   /** The playable characters, if there is more than one (`act.playAs`). The first one starts. */
   players?: readonly GamePlayerConfig[];
   /** The verbs of the game, by preference. By default, talk, use and look (`DEFAULT_VERBS`). */

@@ -1,6 +1,6 @@
 import type { DialogueDefinition } from "./dialogueTypes";
 import type { GameItemConfig, GamePlayerConfig, GameSceneConfig } from "../runtime/types";
-import type { GameVerb, PlayerLight } from "../types";
+import type { GameCharacter, GameVerb, PlayerLight } from "../types";
 
 /** An issue in the content: an error breaks the game, a warning smells bad. */
 export interface ContentIssue {
@@ -17,6 +17,8 @@ export interface GameContent {
   scenes: GameSceneConfig[];
   items: GameItemConfig[];
   dialogues?: DialogueDefinition[];
+  /** Who is made of a 3D model (`GameRuntimeConfig.characters`). */
+  characters?: GameCharacter[];
   /** The playable characters (`GameRuntimeConfig.players`). */
   players?: readonly GamePlayerConfig[];
   /** The verbs of the game (`GameRuntimeConfig.verbs`). By default, talk, use and look. */
