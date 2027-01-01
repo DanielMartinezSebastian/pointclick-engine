@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Jacquard_24, Jersey_15 } from "next/font/google";
-import { act, createGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
+import { act, createGameRuntime, getGameRuntime, getI18nStore, getSceneState, registerDictionaries, getWorldState, resetGameState, useSpeechStore, useDialogueStore, useInputLockStore, useInventoryStateStore, useSceneStore, useWorldStateStore, type GameRuntime } from "@pointclick-engine/engine-core";
 import { getSceneAnimationState, textsWithWork, toRuntimeScene, withWork } from "@pointclick-engine/engine-core/advanced";
 import { createSpeechAnchor, editorAsked, keepSpeechInSight, placeSpeech, useGameWork, useStudioFromUrl } from "@pointclick-engine/engine-renderer-r3f/advanced";
 import { clickScene, GameViewportView, loadImagePacks, moveStick, registerSpeechSkip, TOUCH_SCREEN, useChoiceKeys, useFullscreen, useGameSettings, useGameViewportController, useMediaQuery, usePixelStage, usePointedHotspot, useSpokenLine, useVisibleHotspots, type DialogueChoicesProps, type SpeechBubbleProps } from "@pointclick-engine/engine-renderer-r3f";
@@ -66,6 +66,8 @@ function Line(props: SpeechBubbleProps) {
 }
 
 /** Only with `?editor`: nobody who plays downloads it. */
+/** What is carried may have been made in the editor. */
+const itemOf = (id: string) => getGameRuntime()?.getItems()[id], itemName = (id: string) => itemOf(id)?.name ?? `name.${id}`, itemPicture = (id: string) => (LAST_LIGHT.items!.some((one) => one.id === id) ? `${ROOT}/${id}-item.png` : itemOf(id)?.spriteUrl);
 const bringStudio = () => import("@pointclick-engine/engine-studio");
 
 function Viewport({ runtime, still, first }: { runtime: GameRuntime; still: boolean; first: string }) {
@@ -206,7 +208,7 @@ export default function LastLight() {
   /** A thing he carries, when it is pressed: he says what it is for. */
   const hint = (id: string) => { if (!runtime || locked || line) return; void runtime.runScript([act.lockInput(true), ...(closeUp ? [] : [act.face("south")]), ...hintOf(id), act.lockInput(false)], { lane: "hint" }); };
   const carried = bag.flatMap((slot) => (slot ? [slot.id] : []));
-  const named = taken && carried.includes(taken) ? textOf(`name.${taken}` as TextKey, lang) : under && !line && !names ? textOf(under.label as TextKey, lang) : null;
+  const named = taken && carried.includes(taken) ? textOf(itemName(taken), lang) : under && !line && !names ? textOf(under.label as TextKey, lang) : null;
   const letters = phone && pixelOnScreen > 0 ? Math.min(1, PHONE_LETTERS / (LETTERS * pixelOnScreen / CELL)) : 1;
   const blinking = Boolean(flags["ship.signals"]) && sceneId === LANTERN_ROOM;
 
@@ -233,9 +235,9 @@ export default function LastLight() {
       </div>
 
       <div id={ANSWERS} />
-      {playing && carried.length > 0 && <ul className={own.bag} aria-label={MENU_WORDS[lang].carried}>{carried.map((id) => <li key={id}><button type="button" aria-label={textOf(`name.${id}` as TextKey, lang)} onMouseDown={(e) => e.preventDefault()} onPointerEnter={(e) => { if (e.pointerType === "mouse") setTaken(id); }} onPointerLeave={() => setTaken(null)} onClick={() => hint(id)}>
+      {playing && carried.length > 0 && <ul className={own.bag} aria-label={MENU_WORDS[lang].carried}>{carried.map((id) => <li key={id}><button type="button" aria-label={textOf(itemName(id), lang)} onMouseDown={(e) => e.preventDefault()} onPointerEnter={(e) => { if (e.pointerType === "mouse") setTaken(id); }} onPointerLeave={() => setTaken(null)} onClick={() => hint(id)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="" src={`${ROOT}/${id}-item.png`} /></button></li>)}</ul>}
+        <img alt="" src={itemPicture(id)} /></button></li>)}</ul>}
       {playing && phone && !panel && !waiting && !night && <PhoneControls label={MENU_WORDS[lang].controls} stick={closeUp ? undefined : { label: MENU_WORDS[lang].walk, onMove: moveStick, onTap: (x, y) => { clickScene(x, y); } }}>
         <GameButton icon="names" label={t.names} aria-pressed={names} onClick={() => showNames(!names)} />
         <GameButton icon="menu" label={MENU_WORDS[lang].options} onClick={() => openPanel("options")} />

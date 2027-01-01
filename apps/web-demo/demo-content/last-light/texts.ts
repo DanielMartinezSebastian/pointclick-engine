@@ -1,4 +1,6 @@
 // Everything that is read, in both languages. The keys are those of the content.
+import { getDictionary } from "@pointclick-engine/engine-core/advanced";
+
 export type Lang = "es" | "en";
 export const LANGS: readonly Lang[] = ["es", "en"];
 
@@ -90,6 +92,7 @@ const TEXTS = {
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type TextKey = keyof typeof TEXTS;
-export const textOf = (key: TextKey, lang: Lang): string => TEXTS[key][LANGS.indexOf(lang)]!;
+/** What is written here, or what the editor has put in its place. Something new that has no words yet says its key. */
+export const textOf = (key: TextKey | (string & {}), lang: Lang): string => getDictionary(lang)?.[key]?.phrases[0] ?? (TEXTS as Record<string, readonly string[]>)[key]?.[LANGS.indexOf(lang)] ?? key;
 /** For `registerDictionaries`. */
 export const DICTIONARIES = Object.fromEntries(LANGS.map((lang) => [lang, Object.fromEntries((Object.keys(TEXTS) as TextKey[]).map((key) => [key, { phrases: [textOf(key, lang)] }]))]));
