@@ -170,7 +170,7 @@ function PosedMesh({ id, pose, index, load, width, height, quality }: { id: stri
     return () => { current = false; };
   }, [id, pose, index, load, material, width, height]);
   return <>
-    <mesh ref={meshRef} geometry={UNIT_PLANE} material={material} frustumCulled={false} raycast={() => null} visible={false} />
+    <mesh ref={meshRef} name={`scene-sprite:${id}`} geometry={UNIT_PLANE} material={material} frustumCulled={false} raycast={() => null} visible={false} />
     {pose.receivesLight && <LitDrawing castShadow={pose.castShadow} meshRef={meshRef} material={material} shown={shown} width={width} height={height} quality={quality} />}
   </>;
 }
