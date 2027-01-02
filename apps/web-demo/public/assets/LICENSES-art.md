@@ -13,7 +13,7 @@ without asking or giving credit. Most of them were generated with AI and then cu
 
 | Files | How they were made |
 |---|---|
-| `demos/out-of-signal/*` | Two drawings of 16 pixels, and the cover, taken from the game itself: see `lab/signal/vera.glb` below |
+| `demos/out-of-signal/*` | Two drawings of 16 pixels, and the picture of the menu, generated with Codex. Her figure is not ours: see `lab/signal/vera.glb` below |
 | `demos/last-light/*`, except `ship/`, `lighthouse/`, `coast/`, `lookout/` and `radio*` | Paintings generated with Codex, and CC0 models drawn as pixel art: see its `README.md`, which names the authors of the models |
 | `site/*`, `trophy/`, `key/`, `gameboy/`, `walldoor/` | Backgrounds and objects of the small demos, painted from scratch with Codex (`site-backgrounds.md`) and cut by `scripts/site-art.mjs` |
 | `demos/night-forest/*` | Layers generated with Codex (`forest-night.md`), cut by `forest-layers.mjs` |
@@ -40,7 +40,7 @@ The CC0 does not cover David, the main character of `/adventure`, where he is se
 | `background/sciFiLab.jpg` | Sci Fi Level | Jeremy Gooch (jeremygooch.blogspot.com) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | https://opengameart.org/content/sci-fi-level | Background and foreground merged; cropped to 1495×841 px from x=1880; converted to JPEG |
 | `sprites/helix/*.png` | 8 Directional 2D Point and Click Male Character | DeMoNiCaTeD | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://opengameart.org/content/8-directional-2d-point-and-click-male-character | Frames cut from the sheet (40×62 px each) and enlarged ×4 without smoothing. As a derived work, they are also under CC BY-SA 4.0 |
 | `lab/pixel-character/*`, `lab/decoders/*` | Models, sprite sheets and decoders | see `lab/pixel-character/README.md` | CC0 1.0, CC BY 4.0 (the animation of the fox) and Apache 2.0 | in that file | in that file |
-| `lab/signal/vera.glb` | [Universal Base Characters](https://quaternius.itch.io/universal-base-characters) (female, Standard) and [Universal Animation Library](https://quaternius.itch.io/universal-animation-library) (Standard) | Quaternius | CC0 1.0 | on each page | Put together, with four of the animations; fewer triangles, no textures, and overalls and boots made out of her own body |
+| `lab/signal/vera.glb` | [Universal Base Characters](https://quaternius.itch.io/universal-base-characters) (female, Standard) and Universal Animation Library [1](https://quaternius.itch.io/universal-animation-library) and [2](https://quaternius.itch.io/universal-animation-library-2) (Standard) | Quaternius | CC0 1.0 | on each page | Put together, with six of the animations, and a run made out of its walk and its jog; fewer triangles, no textures, and overalls and boots made out of her own body |
 | `demos/bass*`, `landing/bass/*` | *Beneath a Steel Sky* | © Revolution Software | Freeware, with its own terms: `demos/bass/readme.txt` | | Modified version, not an official product |
 | `demos/queen*` | *Flight of the Amazon Queen* | © John Passfield and Steven Stamatiadis | Freeware, with its own terms: `demos/queen/readme.txt` | | Modified version, not an official product |
 

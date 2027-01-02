@@ -6,6 +6,7 @@ import { Color, DepthTexture, FloatType, HalfFloatType, Matrix4, Mesh, NearestFi
 import { getSceneState, getSpeechState } from "@pointclick-engine/engine-core";
 import { useCameraLookStore } from "@pointclick-engine/engine-core/advanced";
 import { LEFT, SIZES, type GlitchSettings } from "./glitch";
+import { VERA_HEIGHT as HEIGHT } from "./dimensions";
 import { LENS, type SignalRoom } from "./room";
 import { COMPOSE, ENLARGE, THINGS, VERTEX } from "./shader";
 import { chargeOf, createTrail, MARKS, strengthOf, walkTrail } from "./trail";
@@ -13,7 +14,7 @@ import { inPicture, keepInside, nearer, seenOf } from "./view";
 
 /** She is painted on her own, and has a light that the room does not see. */
 export const HER_LAYER = 1;
-const HEIGHT = 2, STAGES = { shadow: 0, memory: 1, vera: 2 } as const;
+const STAGES = { shadow: 0, memory: 1, vera: 2 } as const;
 /** The only lamp with shadows is far outside. Counting depth from near it, hers would begin a metre away from her feet. */
 const NEAR = 14;
 /** What still comes off her when she stands. */
@@ -70,7 +71,7 @@ export function SignalPass({ room, settingsRef, viewRef }: { room: SignalRoom; s
     let wanted = set.size, hurry = 0.35, spot: readonly [number, number, number] | null = null;
     if (asked) { wanted = set.size * (asked.zoom ?? 1); if (thing) { const [, , big] = inPicture(...thing.position, picture); wanted = Math.min(wanted, (HEIGHT * set.tall * 100 * aspect) / (thing.halfSize[0] * 2.2 * big)); } hurry = asked.ms / 3000; spot = thing ? thing.position : null; }
     else if (look.close) { const [wide, high] = look.close.span, [, , big] = inPicture(...look.close.at, picture); wanted = (HEIGHT * set.tall * 100) / (Math.max(wide / aspect, high) * big); hurry = 0.45; spot = look.close.at; }
-    else if (own.talked > 0) { wanted = Math.max(set.size, Math.min(set.size * TALK, 30)); hurry = TALK_IN / 3; } else if (order && order.at === null && order.sceneId === sceneId && own.look === order.id) hurry = order.ms / 3000; else if (look.size !== null && look.size > set.size * 1.02 && own.talked === 0 && own.look === -1) hurry = TALK_OUT / 3;
+    else if (own.talked > 0) { wanted = Math.max(set.size, Math.min(set.size * TALK, 42)); hurry = TALK_IN / 3; } else if (order && order.at === null && order.sceneId === sceneId && own.look === order.id) hurry = order.ms / 3000; else if (look.size !== null && look.size > set.size * 1.02 && own.talked === 0 && own.look === -1) hurry = TALK_OUT / 3;
     if (own.talked > 0) own.look = -1; else if (order) own.look = order.id;
     wanted = Math.min(SIZES[1] * 1.4, Math.max(SIZES[0], wanted)); look.size = look.size === null || hurry <= 0 ? wanted : nearer(look.size, wanted, 1 - Math.exp(-step / hurry));
     const seen = seenOf((HEIGHT * set.tall * 100) / look.size, aspect, picture), cell = seen[1] / cells[1], unit = seen[1] / Math.max(1, size.height);
@@ -99,7 +100,7 @@ export function SignalPass({ room, settingsRef, viewRef }: { room: SignalRoom; s
 
     const tall = (HEIGHT * set.tall * near) / cell;
     (u.uToClip!.value as Matrix4).multiplyMatrices(now.projectionMatrix, now.matrixWorldInverse); (u.uToWorld!.value as Matrix4).copy(u.uToClip!.value as Matrix4).invert(); (u.uCells!.value as Vector2).set(...cells); (u.uOrigin!.value as Vector2).set(left, -top - cells[1]);
-    own.trail.marks.forEach((mark, i) => { const [mx, my, big] = inPicture(mark.x, 0, mark.z, picture); (u.uSeen!.value as Vector4[])[i]!.set((mx + picture.width / 2) / cell - left, cells[1] - (my / cell - top), big / cell, own.place.set(mark.x, 0, mark.z).project(now).z * 0.5 + 0.5); });
+    own.trail.marks.forEach((mark, i) => { const [mx, my, big] = inPicture(mark.x, 0, mark.z, picture); (u.uSeen!.value as Vector4[])[i]!.set((mx + picture.width / 2) / cell - left, cells[1] - (my / cell - top), (big * HEIGHT * set.tall) / 2 / cell, own.place.set(mark.x, 0, mark.z).project(now).z * 0.5 + 0.5); });
     (u.uBody!.value as Vector3).set((hx + picture.width / 2) / cell - left, cells[1] - (hy / cell - top), tall);
     u.uBack!.value = own.back * own.going; u.uUnrest!.value = set.body * (stays === 1 ? 1 : stays * 0.8); u.uStage!.value = STAGES[set.stage]; u.uTime!.value = own.time; u.uWidth!.value = set.width; u.uChunk!.value = set.chunk; u.uForce!.value = Math.max(set.trail, 0.0001) * (stays || 1); u.uLight!.value = set.light; u.uLines!.value = set.lines; u.uDither!.value = set.dither; u.uStill!.value = set.still;
     made.quad.material = made.compose; gl.setRenderTarget(made.done); gl.render(made.stage, made.eye);

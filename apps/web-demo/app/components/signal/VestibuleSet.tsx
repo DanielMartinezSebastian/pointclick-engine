@@ -2,7 +2,8 @@
 
 import { DoubleSide } from "three";
 import { ROOM } from "../../../lab-content/signal/scene";
-import { Block, dice, HerLight, Lamp, Shine, Sign, Tube, usePainting } from "./pieces";
+import { Block, dice, Door, HerLight, Lamp, Shine, Sign, Tube, usePainting, WallServices } from "./pieces";
+import { COUNTER_HEIGHT } from "./dimensions";
 
 const { half, back, front, height, door } = ROOM, LONG = front - back, MIDDLE = (front + back) / 2;
 
@@ -27,6 +28,7 @@ export function VestibuleSet({ powered = true, unlocked = true, keyThere = true,
   const wall = <meshStandardMaterial map={plaster} roughness={0.95} side={DoubleSide} />, a = door.x - door.width / 2, b = door.x + door.width / 2;
   return <>
     <HerLight />
+    <WallServices half={half} back={back} front={front} />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, MIDDLE]} receiveShadow><planeGeometry args={[half * 2, LONG]} /><meshStandardMaterial map={tiles} roughness={0.36} metalness={0.05} /></mesh>
     <mesh position={[(-half + a) / 2, height / 2, back - 0.3]} castShadow receiveShadow><boxGeometry args={[a + half, height, 0.6]} />{wall}</mesh><mesh position={[(half + b) / 2, height / 2, back - 0.3]} castShadow receiveShadow><boxGeometry args={[half - b, height, 0.6]} />{wall}</mesh><mesh position={[door.x, (height + door.height) / 2, back - 0.3]} castShadow receiveShadow><boxGeometry args={[door.width, height - door.height, 0.6]} />{wall}</mesh>
     {[-half, half].map((x) => <mesh key={x} position={[x, height / 2, MIDDLE]} rotation={[0, x < 0 ? Math.PI / 2 : -Math.PI / 2, 0]} receiveShadow><planeGeometry args={[LONG, height]} />{wall}</mesh>)}
@@ -41,7 +43,17 @@ export function VestibuleSet({ powered = true, unlocked = true, keyThere = true,
     <Tube at={[-4, 9.4, -3]} long={3.6} /><Tube at={[4.6, 9.8, -4]} long={5} /><Tube at={[1.8, 7.2, -11]} long={5} />
     <Lamp at={[-10.5, 6.6, -9.5]} on={powered} /><Lamp at={[13, 6.4, -12.6]} on={powered} /><Television off={off} />
     {/* The crank and its box, behind the counter; the door of the archive. */}
-    <Block at={[-12, 4, back + 0.3]} size={[1.5, 2.4, 0.5]} color="#8a8a8a" /><Block at={powered ? [-11.9, 3.4, back + 0.8] : [-11.4, 3.9, back + 0.8]} size={powered ? [0.18, 1, 0.18] : [1, 0.18, 0.18]} color="#cccccc" /><Sign at={[-12, 4.8, back + 0.57]} size={[1.3, 0.4]} lines={["EMERGENCIA"]} />{powered && <Shine at={[-12.45, 3.3, back + 0.58]} size={[0.16, 0.16, 0.05]} />}<Block at={[-9.2, 3.9, back + 0.2]} size={[1, 1.7, 0.3]} color="#7a7a7a" />{unlocked ? <><Block at={[-8.55, 3.9, back + 0.6]} size={[0.08, 1.7, 0.8]} color="#aaaaaa" /><Block at={[-9.2, 3.9, back + 0.36]} size={[0.8, 1.5, 0.02]} color="#080808" />{keyThere && <><Shine at={[-9.2, 4.2, back + 0.42]} size={[0.26, 0.26, 0.04]} /><Shine at={[-9.2, 3.75, back + 0.42]} size={[0.08, 0.7, 0.04]} /></>}</> : <Shine at={[-9, 4.5, back + 0.37]} size={[0.14, 0.14, 0.04]} color="#777777" />}<Block at={[-8.9, 1.65, -6.3]} size={[1, 0.6, 0.7]} color="#8a8a8a" /><Block at={[-8.9, 1.65, -5.93]} size={[0.7, 0.34, 0.04]} color="#161616" />
-    <Block at={[13, 2.6, back + 0.1]} size={[3, 5.2, 0.3]} color="#222222" />{[11.4, 14.6].map((x) => <Block key={x} at={[x, 2.7, back + 0.2]} size={[0.25, 5.4, 0.4]} color="#aaaaaa" />)}<Block at={[13, 5.4, back + 0.2]} size={[3.4, 0.25, 0.4]} color="#aaaaaa" /><Sign at={[13, 4.2, back + 0.33]} size={[1.9, 0.55]} lines={["ARCHIVO"]} />
+    <Block at={[-12, 4, back + 0.3]} size={[1.5, 2.4, 0.5]} color="#8a8a8a" /><Block at={powered ? [-11.9, 3.4, back + 0.8] : [-11.4, 3.9, back + 0.8]} size={powered ? [0.18, 1, 0.18] : [1, 0.18, 0.18]} color="#cccccc" /><Sign at={[-12, 4.8, back + 0.57]} size={[1.3, 0.4]} lines={["EMERGENCIA"]} />{powered && <Shine at={[-12.45, 3.3, back + 0.58]} size={[0.16, 0.16, 0.05]} />}<Block at={[-9.2, 3.9, back + 0.2]} size={[1, 1.7, 0.3]} color="#7a7a7a" />{unlocked ? <><Block at={[-8.55, 3.9, back + 0.6]} size={[0.08, 1.7, 0.8]} color="#aaaaaa" /><Block at={[-9.2, 3.9, back + 0.36]} size={[0.8, 1.5, 0.02]} color="#080808" />{keyThere && <><Shine at={[-9.2, 4.2, back + 0.42]} size={[0.26, 0.26, 0.04]} /><Shine at={[-9.2, 3.75, back + 0.42]} size={[0.08, 0.7, 0.04]} /></>}</> : <Shine at={[-9, 4.5, back + 0.37]} size={[0.14, 0.14, 0.04]} color="#777777" />}
+    <Door x={13} back={back} name="ARCHIVO" lit={powered} />
+    {/* Reception drawers belong to the counter's existing collision volume. */}
+    {[-12, -9.1, -6.2].map((x) => <group key={x}>
+      <Block at={[x, 1.18, -5.57]} size={[2.6, 1.45, 0.05]} color="#333333" />
+      <Block at={[x, 1.58, -5.5]} size={[0.55, 0.1, 0.13]} color="#777777" />
+    </group>)}
+    <Block at={[-8.8, 0.2, -5.55]} size={[9.8, 0.35, 0.12]} color="#181818" />
+    <group position={[0, COUNTER_HEIGHT - 1.15, 0]}>
+      <Block at={[-8.9, 1.65, -6.3]} size={[1, 0.6, 0.7]} color="#8a8a8a" />
+      <Block at={[-8.9, 1.65, -5.93]} size={[0.7, 0.34, 0.04]} color="#161616" />
+    </group>
   </>;
 }

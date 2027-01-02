@@ -14,6 +14,8 @@ Prueba de aspecto, estela y tamaños para la aventura propuesta en `docs/design/
 - La trama y la estela están fijas a la sala: no resbalan al mover la vista ni persiguen a Vera. Cada trozo se queda donde cayó y se apaga cuando le toca; su cuerpo solo se deshace en el borde de la espalda.
 - La sombra de Vera se queda en la sala aunque a ella se la pinte aparte. Recibe las luces de la sala y lo que el suelo y las paredes le devuelven (`bounce`), y en lo oscuro se apaga hasta quedar en un contorno fino. Como sombra toma menos luz.
 - `vera.glb`: Universal Base Characters y Universal Animation Library, de Quaternius, CC0. El mono y las botas son provisionales: su propio cuerpo, algo más grueso.
-- La medida del 14 % es donde empieza (`z = 0`). Hacia el fondo mengua y hacia delante crece.
+- Al correr usa un trote propio, entre el andar y el `Jog` de la biblioteca: ese está hecho para 6,5 m/s y a nuestra velocidad parecía dar saltos. Lo hace `C:/COMPARTIDO/lab-models/signal.mjs`.
+- Arranque, frenada e inclinación son del motor (`ground.momentum`).
+- La medida en pantalla es donde empieza (`z = 0`). Hacia el fondo mengua y hacia delante crece.
 
 Prueba: `npm run smoke:signal`.

@@ -3,6 +3,7 @@ import { SIGNAL_CAMERA, type SignalRoom } from "../../app/components/signal/room
 import type { CloseUp } from "../../app/components/signal/SignalPass";
 import { VERA, VESTIBULE, VESTIBULE_ROOM } from "../../lab-content/signal/scene";
 import { TEXTS } from "./texts";
+import { ARCHIVE_PANEL, COUNTER_HEIGHT, VERA_HEIGHT } from "../../app/components/signal/dimensions";
 
 // Out of signal. Three rooms, three puzzles, two things to carry. The story is in `docs/design/fuera-de-senal/guion.md`, with two changes: the dials do not begin one turn away
 // from the answer, and the plate of the control room gives a clue, not the steps.
@@ -39,8 +40,8 @@ const LOBBY: GameSceneConfig = {
     act.lookAt("intercom", { zoom: 2, ms: 900 }), act.say("intro.echo", "intercom"), act.lookAt("player", { zoom: 1.5, ms: 900 }), act.say("intro.nobody"), act.lookBack({ ms: 1600 }), act.lockInput(false))],
   hotspots: [
     thing("crank", [-11.9, 4, -13.6], [1, 1.5, 0.6], feet(-11.2, -12.2), [when(powered, act.say("crank.after")), otherwise(act.say("crank.before"), act.animate("player", "use", { wait: true }), act.setFlag("emergencyOn"), act.wait(700), act.say("crank.memory"))]),
-    thing("key-box", [-9.2, 3.9, -13.6], [0.8, 1.1, 0.6], feet(-8.5, -12.2), [when(not(powered), act.say("box.shut")), when(is("archiveKeyTaken"), act.say("box.empty")), otherwise(act.animate("player", "use", { wait: true }), act.setFlag("archiveKeyTaken"), act.giveItem("key"), act.say("box.key"))]),
-    thing("intercom", [-8.9, 1.75, -6.3], [0.7, 0.6, 0.6], feet(-8.2, -4.4), [otherwise(act.say("intercom.static", "intercom"))], { visibleWhen: not(is("signalStopped")) }),
+    thing("key-box", [-9.2, 3.9, -13.6], [0.8, 1.1, 0.6], feet(-8.5, -12.2), [when(not(powered), act.say("box.shut")), when(is("archiveKeyTaken"), act.say("box.empty")), otherwise(act.animate("player", "take", { wait: true }), act.setFlag("archiveKeyTaken"), act.giveItem("key"), act.say("box.key"))]),
+    thing("intercom", [-8.9, COUNTER_HEIGHT + 0.55, -6.3], [0.7, 0.6, 0.6], feet(-8.2, -4.4), [otherwise(act.say("intercom.static", "intercom"))], { visibleWhen: not(is("signalStopped")) }),
     thing("television", [-5.1, 6.8, -11.9], [1.9, 1.5, 0.8], feet(-1.9, -8.2), [when(is("signalStopped"), act.say("tv.off")), otherwise(act.lookAt("television", { zoom: 2, ms: 900 }), act.say("tv.lobby"))]),
     door("archive-door", [13, 2.6, -13.7], feet(12.4, -12.3), [when(is("archiveUnlocked"), go("archive", ARRIVE.archive)), when(cond.hasItem("key"), act.animate("player", "use", { wait: true }), act.removeItem("key"), act.setFlag("archiveUnlocked"), act.say("archive.open"), go("archive", ARRIVE.archive)), otherwise(act.say("archive.shut"))]),
     thing("exit", [1.5, 2.8, -13.8], [3.7, 2.8, 0.5], feet(1, -12.2), [when(is("signalStopped"), act.lockInput(true), act.say("exit.now"), act.setFlag("exitOpen"), act.lookAt("exit", { zoom: 0.68, ms: 5200, wait: false }), act.wait(700), act.walkTo(feet(0.5, -15.5), { through: true, straight: true }), act.wait(1700), act.emit(THE_END)), otherwise(act.say("exit.shut"))], { walkInto: true }),
@@ -49,8 +50,8 @@ const LOBBY: GameSceneConfig = {
 
 // ── The archive ──
 const solved = is("archiveSolved"), right = cond.all(...STRIP.map((mark, i) => is(dialFlag(i), mark)));
-const ROOM_LIGHT = { ambient: { color: "#ffffff" as const, intensity: 0.02 } }, FLOOR = (walkable: [number, number][]) => ({ minX: -11, maxX: 11, minZ: -9, maxZ: 8, y: -0.2, walkSpeed: [2.1, 2.1] as [number, number], runSpeed: [6.2, 6.2] as [number, number], walkable: { outline: walkable, clearance: [0.5, 0.5] as [number, number] } });
-const SIZE = { far: { z: -14, height: 2 }, near: { z: 20, height: 2 } }, INSIDE: [number, number][] = [[-10.5, -8.4], [10.5, -8.4], [10.5, 5], [-10.5, 5]];
+const ROOM_LIGHT = { ambient: { color: "#ffffff" as const, intensity: 0.02 } }, FLOOR = (walkable: [number, number][]) => ({ minX: -11, maxX: 11, minZ: -9, maxZ: 8, y: -0.2, walkSpeed: [3, 3] as [number, number], runSpeed: [7.8, 7.8] as [number, number], momentum: { start: 0.28, stop: 0.5 }, walkable: { outline: walkable, clearance: [0.5, 0.5] as [number, number] } });
+const SIZE = { far: { z: -14, height: VERA_HEIGHT }, near: { z: 20, height: VERA_HEIGHT } }, INSIDE: [number, number][] = [[-10.5, -8.4], [10.5, -8.4], [10.5, 5], [-10.5, 5]];
 const ARCHIVE: GameSceneConfig = {
   id: "archive", label: "archive", background: "", playerSpawn: ARRIVE.archive, ground: FLOOR(INSIDE), walls: [], depthScale: SIZE, camera: SIGNAL_CAMERA,
   models: [
@@ -75,13 +76,13 @@ const ARCHIVE: GameSceneConfig = {
       when(cond.all(is("reelTaken"), not(is("seen.fourth"))), act.setFlag("seen.fourth"), act.lookAt("viewer", { zoom: 2, ms: 900 }), act.say("viewer.fourth")),
       once("seen.viewer", act.lookAt("viewer", { zoom: 2, ms: 900 }), act.say("viewer.arrow")), otherwise(act.lookAt("viewer", { zoom: 2, ms: 900 }), act.say("viewer.order")),
     ], { approachFacing: "east" }),
-    ...STRIP.map((_, i) => thing(dialFlag(i).replace(".", "-"), [4.7 + i * 1.1, 4.6, -7], [0.5, 1, 0.35], feet(2.9, -5.2), [
+    ...STRIP.map((_, i) => thing(dialFlag(i).replace(".", "-"), [4.7 + i * 1.1, ARCHIVE_PANEL.dialHit, -7], [0.5, 0.6, 0.35], feet(2.9, -5.2), [
       when(solved, act.say("dial.done")), ...(Object.entries(NEXT) as [Mark, Mark][]).map(([from, to]) => when(is(dialFlag(i), from), closer("cabinet"), act.setFlag(dialFlag(i), to), act.branch(once("seen.dials", act.say("dial.same"))))),
     ], { approachFacing: "east" })),
-    thing("check", [5.8, 3.1, -7], [0.9, 0.35, 0.35], feet(2.9, -5.2), [when(solved, act.say("dial.done")), when(right, closer("cabinet"), act.setFlag("archiveSolved"), act.wait(900), act.say("check.right")), otherwise(closer("cabinet"), act.say("check.wrong"))], { approachFacing: "east" }),
+    thing("check", [5.8, ARCHIVE_PANEL.check, -7], [0.9, 0.25, 0.35], feet(2.9, -5.2), [when(solved, act.say("dial.done")), when(right, closer("cabinet"), act.setFlag("archiveSolved"), act.wait(900), act.say("check.right")), otherwise(closer("cabinet"), act.say("check.wrong"))], { approachFacing: "east" }),
     thing("cabinet", [5.8, 1.3, -7.2], [1.8, 1.25, 0.6], feet(2.9, -5.2), [
       when(not(solved), closer("cabinet"), act.say("cabinet.shut")),
-      when(not(is("reelTaken")), act.animate("player", "use", { wait: true }), act.giveItem("reel"), act.setFlag("reelTaken"), act.lookAt("player", { zoom: 2, ms: 1600 }), act.say("cabinet.name"), act.say("cabinet.closed-it")), otherwise(act.say("cabinet.empty")),
+      when(not(is("reelTaken")), act.animate("player", "take", { wait: true }), act.giveItem("reel"), act.setFlag("reelTaken"), act.lookAt("player", { zoom: 2, ms: 1600 }), act.say("cabinet.name"), act.say("cabinet.closed-it")), otherwise(act.say("cabinet.empty")),
     ], { approachFacing: "east" }),
     thing("shelves", [-5.9, 3.7, -7.8], [1.7, 3.6, 0.6], feet(-5.6, -6.3), [otherwise(act.say("shelves.look"))]),
     thing("old-screen", [-1.9, 7.3, -7.6], [1.4, 1.1, 0.7], feet(-4.4, -4.8), [when(is("signalStopped"), act.say("tv.off")), otherwise(act.say("screen.look"))]),
@@ -111,7 +112,7 @@ const CONTROL: GameSceneConfig = {
   hotspots: [
     thing("spindle", [-4.9, 3.6, -6.7], [2, 1.5, 0.6], feet(-1.5, -5), [
       when(stopped, act.say("spindle.quiet")),
-      when(cond.hasItem("reel"), act.animate("player", "use", { wait: true }), act.removeItem("reel"), act.setFlag("reelInserted"), act.lookAt("spindle", { zoom: 2, ms: 1200 }), act.say("tape.key", "tape"), act.say("tape.closed", "tape"), act.say("tape.turn", "tape"), act.lookAt("player", { zoom: 2.2, ms: 700 }), act.say("tape.no")),
+      when(cond.hasItem("reel"), act.animate("player", "use", { wait: true }), act.removeItem("reel"), act.setFlag("reelInserted"), act.lookAt("spindle", { zoom: 2, ms: 1200 }), act.say("tape.key", "tape"), act.say("tape.closed", "tape"), act.say("tape.turn", "tape"), act.lookAt("player", { zoom: 2.2, ms: 700 }), act.animate("player", "no"), act.say("tape.no")),
       when(inserted, act.lookAt("spindle", { zoom: 2, ms: 900 }), act.say("tape.key", "tape"), act.say("tape.closed", "tape"), act.say("tape.turn", "tape")), otherwise(act.say("spindle.missing")),
     ], { approachFacing: "west" }),
     thing("plate", [0.5, 5.4, -6.5], [1.5, 0.45, 0.4], feet(2.7, -5), [otherwise(closer("board"), act.say("plate.look"))], { approachFacing: "west" }),
@@ -125,15 +126,15 @@ const CONTROL: GameSceneConfig = {
   ],
 };
 
-export const CONTENT: GameContent = { scenes: [LOBBY, ARCHIVE, CONTROL], items: [item("key"), item("reel")], dialogues: [], characters: [{ ...VERA, actions: { use: { clip: "use", seconds: 1.3 } } }], dialogKeys: new Set(Object.keys(TEXTS)) };
+export const CONTENT: GameContent = { scenes: [LOBBY, ARCHIVE, CONTROL], items: [item("key"), item("reel")], dialogues: [], characters: [{ ...VERA, actions: { use: { clip: "use", seconds: 1.3 }, take: { clip: "take", seconds: 0.83 }, no: { clip: "no", seconds: 2.5 } } }], dialogKeys: new Set(Object.keys(TEXTS)) };
 
 /** How each room is seen, and what gives in when she goes by. */
 export const ROOMS: Record<string, SignalRoom> = {
   lobby: VESTIBULE_ROOM,
-  archive: { picture: { width: 24.6, height: 16.4 }, size: 17, receptors: [
+  archive: { picture: { width: 24.6, height: 16.4 }, size: 27, receptors: [
     { id: "shelf", near: [-5.9, -6.2, 4.4], min: [-7.8, 0.4, -9], max: [-4, 7.6, -7.4] }, { id: "screen", near: [-3, -5, 5], min: [-3.5, 6, -9], max: [-0.3, 8.7, -6.3] }, { id: "desk", near: [-0.6, -4.6, 4], min: [-4, 0, -7.8], max: [2.9, 2, -5.2] },
   ], safe: [{ min: [-3.8, 1.85, -8], max: [2.6, 4.6, -5] }, { min: [3.6, 0, -9], max: [8, 6.4, -6] }] },
-  control: { picture: { width: 24.6, height: 16.4 }, size: 17, receptors: [
+  control: { picture: { width: 24.6, height: 16.4 }, size: 27, receptors: [
     { id: "wall", near: [6, -5, 6], min: [2.9, 1.3, -9], max: [10.6, 8.6, -6.4] }, { id: "recorder", near: [-4.9, -5, 4], min: [-7.5, 0, -8.5], max: [-2.3, 2.1, -6] },
   ], safe: [{ min: [-1.2, 1.7, -7.5], max: [2.2, 6, -5.5] }, { min: [-7.2, 2.2, -8.5], max: [-2.6, 5.4, -6] }] },
 };

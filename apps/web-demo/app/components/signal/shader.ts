@@ -18,7 +18,7 @@ uniform sampler2D uRoom, uRoomDepth, uHer, uHerDepth;
 uniform mat4 uToClip, uToWorld;
 uniform vec2 uCells, uOrigin;
 uniform vec4 uMarks[${MARKS}]; uniform int uCount;
-/** Each mark as it is seen: where its foot is and how big a unit is there, in cells, and its depth. */
+/** Each mark as it is seen: where its foot is and how much half of her takes there, in cells, and its depth. */
 uniform vec4 uSeen[${MARKS}];
 uniform vec4 uNear[${THINGS}]; uniform vec3 uFar[${THINGS}]; uniform int uThings;
 /** The clues: whole, whatever happens. */

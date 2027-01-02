@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, CanvasTexture, DoubleSide, NearestFilter, RepeatWrapping, type DirectionalLight, type Group, type Object3D } from "three";
 import { HER_LAYER } from "./SignalPass";
+import { SERVICE_DOOR_HEIGHT } from "./dimensions";
 
 export type Vec = [number, number, number];
 
@@ -76,11 +77,37 @@ export function Shell({ half, back, front, height, children }: { half: number; b
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, middle]} receiveShadow><planeGeometry args={[half * 2, long]} /><meshStandardMaterial map={tiles} roughness={0.36} metalness={0.05} /></mesh>
     <mesh position={[0, height / 2, back]} receiveShadow><planeGeometry args={[half * 2, height]} />{wall}</mesh>
     {[-half, half].map((x) => <mesh key={x} position={[x, height / 2, middle]} rotation={[0, x < 0 ? Math.PI / 2 : -Math.PI / 2, 0]} receiveShadow><planeGeometry args={[long, height]} />{wall}</mesh>)}
-    <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, height, middle]}><planeGeometry args={[half * 2, long]} /><meshStandardMaterial color="#141414" /></mesh>{children}
+    <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, height, middle]}><planeGeometry args={[half * 2, long]} /><meshStandardMaterial color="#141414" /></mesh><WallServices half={half} back={back} front={front} />{children}
   </>;
 }
 /** A door on the back wall, its frame and its plate. `lit`, one can go through. */
 export function Door({ x, back, name, lit }: { x: number; back: number; name: string; lit: boolean }) {
-  return <><Block at={[x, 2.6, back + 0.1]} size={[2.8, 5.2, 0.2]} color="#1c1c1c" />{[-1.5, 1.5].map((side) => <Block key={side} at={[x + side, 2.7, back + 0.2]} size={[0.22, 5.4, 0.4]} color="#b4b4b4" />)}<Block at={[x, 5.4, back + 0.2]} size={[3.2, 0.24, 0.4]} color="#b4b4b4" /><Block at={[x + 0.95, 2.5, back + 0.3]} size={[0.2, 0.2, 0.25]} color="#f2f2f2" />
-    {lit && <><Shine at={[x, 0.05, back + 0.24]} size={[2.7, 0.1, 0.1]} /><Shine at={[x - 1.38, 2.6, back + 0.24]} size={[0.06, 5.2, 0.06]} /></>}<Sign at={[x, 4.1, back + 0.24]} size={[2, 0.55]} lines={[name]} /></>;
+  const h = SERVICE_DOOR_HEIGHT;
+  return <group name={`service-door:${name}`}>
+    <Block at={[x, h / 2, back + 0.1]} size={[2.8, h, 0.2]} color="#1c1c1c" />
+    {[-1.5, 1.5].map((side) => <Block key={side} at={[x + side, (h + 0.2) / 2, back + 0.2]} size={[0.22, h + 0.2, 0.4]} color="#b4b4b4" />)}
+    <Block at={[x, h + 0.2, back + 0.2]} size={[3.2, 0.24, 0.4]} color="#b4b4b4" />
+    <Block at={[x, 0.33, back + 0.23]} size={[2.5, 0.55, 0.07]} color="#555555" />
+    <Block at={[x + 0.95, 2.35, back + 0.3]} size={[0.18, 0.6, 0.12]} color="#777777" />
+    <Block at={[x + 0.78, 2.5, back + 0.43]} size={[0.5, 0.12, 0.18]} color="#f2f2f2" />
+    {[0.9, 3.9].map((y) => <Block key={y} at={[x - 1.3, y, back + 0.25]} size={[0.16, 0.38, 0.18]} color="#777777" />)}
+    {lit && <><Shine at={[x, 0.05, back + 0.24]} size={[2.7, 0.1, 0.1]} /><Shine at={[x - 1.38, h / 2, back + 0.24]} size={[0.06, h, 0.06]} /></>}
+    <Sign at={[x, 4.1, back + 0.24]} size={[2, 0.55]} lines={[name]} />
+  </group>;
+}
+
+/** Wall-mounted services leave the walkable floor clear and give the rooms a human scale. */
+export function WallServices({ half, back, front }: { half: number; back: number; front: number }) {
+  const length = front - back, middle = (front + back) / 2;
+  return <group name="wall-services">
+    <Block at={[0, 0.22, back + 0.08]} size={[half * 2, 0.44, 0.12]} color="#262626" />
+    {[-1, 1].map((side) => <group key={side}>
+      <Block at={[side * (half - 0.08), 0.22, middle]} size={[0.12, 0.44, length]} color="#262626" />
+      <Block at={[side * (half - 0.12), 3.4, middle]} size={[0.16, 0.12, length]} color="#707070" />
+      {[back + 2.5, back + 7, back + 11.5].map((z) => <group key={z}>
+        <Block at={[side * (half - 0.15), 1.1, z]} size={[0.22, 0.32, 0.3]} color="#777777" />
+        <Block at={[side * (half - 0.13), 2.2, z]} size={[0.1, 2, 0.09]} color="#555555" />
+      </group>)}
+    </group>)}
+  </group>;
 }

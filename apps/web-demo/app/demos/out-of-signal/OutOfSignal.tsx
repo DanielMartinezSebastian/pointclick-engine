@@ -10,6 +10,7 @@ import "@pointclick-engine/engine-ui/styles.css";
 import { TEXTS } from "../../../demo-content/out-of-signal/texts";
 import type { Interference, Saved } from "./Game";
 import styles from "./outOfSignal.module.css";
+import menuTheme from "./signalTheme.module.css";
 
 const Game = dynamic(() => import("./Game"), { ssr: false });
 const t = (key: string) => TEXTS[key] ?? key, loadSlots = () => import("./Game").then(({ slots }) => slots.open("auto"));
@@ -34,10 +35,10 @@ export default function OutOfSignal() {
     window.addEventListener("keydown", onKey); window.addEventListener("keyup", onKey); return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKey); };
   }, [session, menu]);
 
-  return <main className={`pce-theme ${styles.page}`}>
+  return <main className={`pce-theme ${styles.page} ${menuTheme.theme}`}>
     {session && <Game key={session.key} start={session.start} paused={menu} names={names && !menu} onNames={() => setNames((on) => !on)} textScale={textScale} interference={interference as Interference} director={director} still={still} onMenu={openMenu} onEnd={end} />}
     {!session && !card && <MenuLayer label={t("ui.title")} active={!menu} dim={false} className={styles.cover}>
-      <div className={styles.title}><h1>{t("ui.title")}</h1>
+      <div className={styles.title}><h1>{t("ui.title")}<span className={styles.titleEcho} aria-hidden="true">{t("ui.title")}</span></h1>
         <div className={menuStyles.stack}>{saved && <MenuButton primary onClick={() => play(saved)}>{t("ui.continue")}</MenuButton>}<MenuButton primary={!saved} onClick={() => play(null)}>{t("ui.new")}</MenuButton><MenuButton onClick={openMenu}>{t("ui.settings")}</MenuButton></div>
         <p>{t("ui.hint")}</p></div>
     </MenuLayer>}

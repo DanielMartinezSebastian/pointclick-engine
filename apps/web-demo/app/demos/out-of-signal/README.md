@@ -27,3 +27,8 @@ Aventura corta en español: tres salas, tres puzles, dos objetos y un final. La 
 Sonido, inglés, y la ropa definitiva de Vera (el mono es provisional).
 
 Prueba: `npm run smoke:out-of-signal`. Con `?editor` se abre en el editor, sin los cuatro tonos.
+
+
+## Physical scale and menu art
+
+`components/signal/dimensions.ts` owns Vera's physical height (3.7), service doors (5.2), reception and archive-panel coordinates. Keep the scene depth scales and compositor reference in sync. The original menu background is `menu-shadow-v2.webp`; its PNG and generation prompt live in `docs/design/fuera-de-senal/assets`. `signalTheme.module.css` skins the existing engine-ui menus only for this game. See `docs/agents/codex/reports/signal-proportions-menu.md` for validation and art follow-ups.

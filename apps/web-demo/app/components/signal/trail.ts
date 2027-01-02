@@ -3,7 +3,7 @@
 /** How many marks there can be at once: as many as the shader looks at. */
 export const MARKS = 64;
 /** World units from one mark to the next. */
-export const SPACING = 0.42;
+export const SPACING = 0.5;
 /** Further than this in one go is not a step: another place, a saved game. */
 const JUMP = 3;
 /** Seconds that are let go by at most: a tab that comes back does not catch up. */
