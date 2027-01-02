@@ -14,7 +14,14 @@ There are two places to draw: the editor of a game, to touch up something where 
 
 ## Painting
 
-In the editor, select the piece and open *Asset*. Let the panel loose with `⧉` and make it big. In the lab, *View → Only the sprite* gives you more room.
+![The drawing table: a barrel of The Last Light in big, over its room, with the tools at its left, its layers at its right and its frames below](../../apps/web-demo/public/assets/site/docs/editor-drawing.webp)
+
+In the editor, go to **Drawing**. On the left is everything that can be drawn on in that room: what you have brought, and the pictures that the game came with. Two clicks on a piece in the scene bring it here too. In the lab, *View → Only the sprite* gives you more room.
+
+- **New sprite** makes an empty one, of the size that you say.
+- **Background** puts the room behind, where it is and at its size, or takes it away.
+- The wheel goes closer, and the middle button moves the paper.
+- Above, it always says what you are changing and where it is.
 
 | Key | Tool |
 |---|---|
@@ -27,11 +34,11 @@ In the editor, select the piece and open *Asset*. Let the panel loose with `⧉`
 
 You paint in layers over the drawing, and never spoil it. Hide a layer, lock it, mix it or throw it away. If a model is turned, what was painted waits for that view to come back.
 
-To change a picture that the game already has, open it from *Layers*: it becomes a piece in its own place, and the old one is put away.
+A picture that the game already has becomes a piece in its own place, with the light it had, and the old one is put away.
 
 ## Animating
 
-Each frame can be repeated, moved, taken away or kept for longer, from *Animation* or with the right button on the strip of the lab. To draw a movement by hand, repeat a frame and change the copy. *Onion skin* shows the one before and the one after.
+The frames are below. Each one can be repeated, moved, taken away or kept for longer, and a sprite that began empty can have empty ones. `,` and `.` go through them. To draw a movement by hand, repeat a frame and change the copy. *Onion skin* shows the one before and the one after.
 
 ## With Aseprite
 

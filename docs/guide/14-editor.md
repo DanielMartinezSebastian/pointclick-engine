@@ -20,9 +20,22 @@ Whoever plays your game downloads none of it.
 
 ## What is where
 
-- **The bar**, above: every order there is, by menus. At its right, the room you are in: choose another one to go there.
+- **The tables**, above. Each one is for a kind of work, and has only what that work needs.
+- **The rooms**, beside them, with a picture of each. Press one to go there.
+- **The menus** have every order, and change with the table.
 - **The panels**, at both sides. Press a tab to see it, and again to fold it. `⧉` lets it loose as a window, and its edges make it bigger.
 - **The game**, in the middle. The right button opens a menu for whatever is under the mouse.
+
+| Table | For |
+|---|---|
+| **Scene** | placing things, people and models, and making them fit, in the game or in three dimensions |
+| **Drawing** | painting, touching up and animating, in big. [More](/docs/editor-drawing) |
+| **Light** | the lights of the room, and nothing else |
+| **Story** | what happens with each thing, conversations and objects |
+| **Try** | playing, and finding what is wrong |
+| **Everything** | every panel at once |
+
+`Alt+1` to `Alt+6` go from one to another. Each one remembers how you left it, and two clicks on something take you to where it is worked on.
 
 `Shift+Tab` leaves only the game. *Windows → Panels as at the beginning* puts everything back.
 
