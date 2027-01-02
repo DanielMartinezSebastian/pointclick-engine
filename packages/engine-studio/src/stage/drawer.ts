@@ -29,12 +29,18 @@ async function imageData(url: string) {
 
 /** The frames of a piece before anybody paints on them: painting does not draw the model again. */
 interface Bare { key: string; frames: Frame[]; foot: { x: number; y: number } }
+/** The same frames on a paper of that size, and nothing out of it: its foot is in the middle of its lower edge. */
+function papered(frames: readonly Frame[], foot: { x: number; y: number }, [width, height]: readonly [number, number]): Omit<Bare, "key"> {
+  const at = { x: Math.floor(width / 2), y: height }, left = foot.x - at.x, top = foot.y - at.y;
+  const laid = (from: Uint8ClampedArray, wide: number, high: number) => { const out = new Uint8ClampedArray(width * height * 4); for (let y = Math.max(0, -top); y < Math.min(height, high - top); y++) { const first = Math.max(0, -left), last = Math.min(width, wide - left); if (last > first) out.set(from.subarray(((y + top) * wide + first + left) * 4, ((y + top) * wide + last + left) * 4), (y * width + first) * 4); } return out; };
+  return { foot: at, frames: frames.map((frame) => ({ ...frame, ...Object.fromEntries((Object.keys(LAYERS) as Layer[]).map((layer) => [layer, laid(frame[layer], frame.width, frame.height)])), width, height })) };
+}
 /** What has been opened, and the pieces that are made of it. */
 interface Model { studio: PixelStudio; opened: Promise<Opened>; users: Set<string> }
 
 export function createDrawer(): Drawer {
   const studios = new Map<string, PixelStudio>(), models = new Map<readonly File[], Model>(), opened = new Map<string, readonly File[]>(), urls = new Map<string, string[]>(), palettes = new Map<string, Promise<string[]>>(), bare = new Map<string, Bare>();
-  let renderer: WebGLRenderer | null = null;
+  let renderer: WebGLRenderer | null = null, whole: string | null = null;
   const forget = (id: string) => { const old = urls.get(id) ?? []; urls.delete(id); if (old.length) setTimeout(() => old.forEach((url) => URL.revokeObjectURL(url)), KEEP_MS); };
 
   /** Its settings for the room: the size it has there, and the whole of it in sight. */
@@ -45,9 +51,9 @@ export function createDrawer(): Drawer {
     return { ...settings, ...view, size: view.size + ROOM, span: (view.size + ROOM) * unit, ...(rough ? { samples: 1 } : {}) };
   }
   function framesOf(piece: Piece, rough = false): Bare | null {
-    const studio = studios.get(piece.id); if (!studio) return null; const key = JSON.stringify([piece.settings, piece.angle, piece.height, rough]), known = bare.get(piece.id); if (known?.key === key) return known;
+    const studio = studios.get(piece.id); if (!studio) return null; const key = JSON.stringify([piece.settings, piece.angle, piece.height, piece.paper, rough]), known = bare.get(piece.id); if (known?.key === key) return known;
     const settings = settingsOf(piece, studio, rough), frames: Frame[] = []; for (let i = 0; i < settings.frames; i++) frames.push(studio.frame(i, settings, piece.angle, frames.at(-1)));
-    const made = { key, frames, foot: studio.foot(settings) }; bare.set(piece.id, made); return made;
+    const foot = studio.foot(settings), made = { key, ...(piece.paper ? papered(frames, foot, piece.paper) : { frames, foot }) }; bare.set(piece.id, made); return made;
   }
   /** With what is painted on it. */
   const finished = (piece: Piece, { frames, foot }: Bare, index: number) => applyLayers(frames[beatAt(piece, index).of % frames.length]!, foot, piece.paint, piece, index);
@@ -72,13 +78,13 @@ export function createDrawer(): Drawer {
       model.users.add(id); studios.set(id, model.studio); opened.set(id, files); return model.opened;
     },
     async draw(piece, rough = false) {
-      const made = framesOf(piece, rough); if (!made) return []; const out: Drawn[] = [], kept: string[] = [];
+      const made = framesOf(piece, rough), /** Whether it has normals of its own. */ looks = piece.lit && (!piece.flat || piece.paint?.some(({ relief }) => relief)); if (!made) return []; const out: Drawn[] = [], kept: string[] = [];
       const cuts = beatsOf(piece).map(({ hold }, i) => { const frame = finished(piece, made, i); return { hold, frame, cut: trimmed({ width: frame.width, height: frame.height, data: frame.final }) }; }); if (cuts.every(({ cut }) => !cut)) { forget(piece.id); return []; }
       for (const { hold, frame, cut: seen } of cuts) {
         // One with nothing in it is seen as nothing for as long as it lasts.
         const cut = seen ?? { box: { x: made.foot.x, y: made.foot.y - 1, width: 1, height: 1 }, picture: { width: 1, height: 1, data: new Uint8ClampedArray(4) } };
         const layer = (data: Uint8ClampedArray) => urlOf(toCanvas(cropped({ width: frame.width, height: frame.height, data }, cut.box)));
-        const [url, normal] = await Promise.all([piece.lit ? layer(frame.albedo) : urlOf(toCanvas(cut.picture)), piece.lit ? layer(frame.normal) : undefined]); kept.push(url); if (normal) kept.push(normal); out.push({ url, ...(normal ? { normal } : {}), ...(hold > 1 ? { hold } : {}), box: cut.box, foot: made.foot });
+        const [url, normal] = await Promise.all([piece.lit ? layer(frame.albedo) : urlOf(toCanvas(cut.picture)), looks ? layer(frame.normal) : undefined]); kept.push(url); if (normal) kept.push(normal); out.push({ url, ...(normal ? { normal } : {}), ...(hold > 1 ? { hold } : {}), box: cut.box, foot: made.foot });
       }
       if (!studios.has(piece.id)) { kept.forEach((url) => URL.revokeObjectURL(url)); return []; }
       forget(piece.id); urls.set(piece.id, kept); return out;
@@ -90,9 +96,11 @@ export function createDrawer(): Drawer {
     },
     inspect(piece, index): Inspected | null {
       const made = framesOf(piece); if (!made) return null; const frame = finished(piece, made, index), { width, height } = frame, solid = trimmed({ width, height, data: frame.final })?.box ?? { x: made.foot.x - 8, y: made.foot.y - 16, width: 16, height: 16 };
-      const x = Math.max(0, solid.x - AROUND), y = Math.max(0, solid.y - AROUND), box: Rect = { x, y, width: Math.min(width, solid.x + solid.width + AROUND) - x, height: Math.min(height, solid.y + solid.height + AROUND) - y };
-      return { width: box.width, height: box.height, foot: { x: made.foot.x - x, y: made.foot.y - y }, layers: Object.fromEntries((Object.keys(LAYERS) as Layer[]).map((layer) => [layer, cropped({ width, height, data: frame[layer] }, box).data])) as Inspected["layers"] };
+      const x = Math.max(0, solid.x - AROUND), y = Math.max(0, solid.y - AROUND), box: Rect = whole === piece.id ? { x: 0, y: 0, width, height } : { x, y, width: Math.min(width, solid.x + solid.width + AROUND) - x, height: Math.min(height, solid.y + solid.height + AROUND) - y };
+      return { width: box.width, height: box.height, foot: { x: made.foot.x - box.x, y: made.foot.y - box.y }, layers: Object.fromEntries((Object.keys(LAYERS) as Layer[]).map((layer) => [layer, cropped({ width, height, data: frame[layer] }, box).data])) as Inspected["layers"] };
     },
+    blank: async (width, height, name) => { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; const blob = await new Promise<Blob | null>((ready) => canvas.toBlob(ready, "image/png")); return new File([blob!], `${name.replace(/[\\/:*?"<>|]/g, "-")}.png`, { type: "image/png" }); },
+    wide(id) { whole = id; },
     aseprite(piece) {
       const made = framesOf(piece), studio = studios.get(piece.id); if (!made || !studio) return null;
       return toAseprite({ piece, layers: piece.paint, foot: made.foot, name: piece.name, origin: originOf(piece, studio), pictures: made.frames.map((frame) => ({ width: frame.width, height: frame.height, data: piece.lit ? frame.albedo : frame.final })) });

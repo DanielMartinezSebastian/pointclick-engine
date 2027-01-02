@@ -24,7 +24,7 @@ export const ART_ROOT = "/studio/art";
 export function spritesOf(packed: readonly Packed[]): Record<string, SceneSprite[]> {
   const out: Record<string, SceneSprite[]> = {};
   for (const { piece, grid: [columns, rows], baseZ, frames } of packed) if (!piece.hidden && frames.length) (out[piece.scene] ??= []).push({
-    id: folderOf(piece), animation: "main", baseZ, ...(frames[0]!.normal ? { receivesLight: true, castShadow: true, rimLight: rimOf(piece, frames[0]!.at.height) } : {}),
+    id: folderOf(piece), animation: "main", baseZ, ...(piece.lit ? { receivesLight: true } : {}), ...(frames[0]!.normal ? { castShadow: true, rimLight: rimOf(piece, frames[0]!.at.height) } : {}),
     animations: { main: { fps: piece.settings.fps, loop: true, frames: frames.flatMap(({ normal, hold = 1, at }, i) => { const file = `${ART_ROOT}/${folderOf(piece)}/${four(i + 1)}`; const one = { image: `${file}.png`, ...(normal ? { normal: `${file}_normal.png` } : {}), rect: [at.x / columns, at.y / rows, at.width / columns, at.height / rows] as [number, number, number, number] }; return Array.from({ length: hold }, () => one); }) } },
   });
   return out;
@@ -44,7 +44,7 @@ export const SPRITES: Record<string, SceneSprite[]> = {${rooms.map((room) => {
     const here = packed.filter(({ piece }) => piece.scene === room);
     return `\n  ${text(room)}: [${here.map(({ piece, grid, baseZ, frames }) => `
     // Its foot is on (${piece.x}, ${piece.y}). \`baseZ\` puts it in front of or behind who walks by.
-    { id: ${text(folderOf(piece))}, animation: "main", baseZ: ${baseZ},${frames[0]?.normal ? ` receivesLight: true, castShadow: true, rimLight: ${text(rimOf(piece, frames[0].at.height))},` : ""} animations: { main: { fps: ${piece.settings.fps}, loop: true, frames: drawn(${grid.join(", ")})(${text(folderOf(piece))}, [${frames.map(({ at, hold = 1 }) => `[${at.x}, ${at.y}, ${at.width}, ${at.height}${hold > 1 ? `, ${hold}` : ""}]`).join(", ")}]${frames[0]?.normal ? ", true" : ""}) } } },`).join("")}
+    { id: ${text(folderOf(piece))}, animation: "main", baseZ: ${baseZ},${piece.lit && !frames[0]?.normal ? " receivesLight: true," : ""}${frames[0]?.normal ? ` receivesLight: true, castShadow: true, rimLight: ${text(rimOf(piece, frames[0].at.height))},` : ""} animations: { main: { fps: ${piece.settings.fps}, loop: true, frames: drawn(${grid.join(", ")})(${text(folderOf(piece))}, [${frames.map(({ at, hold = 1 }) => `[${at.x}, ${at.y}, ${at.width}, ${at.height}${hold > 1 ? `, ${hold}` : ""}]`).join(", ")}]${frames[0]?.normal ? ", true" : ""}) } } },`).join("")}
   ],`;
   }).join("")}
 };

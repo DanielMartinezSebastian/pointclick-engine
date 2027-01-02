@@ -48,6 +48,12 @@ Con «Que se pueda tocar», lo que se toca va con su modelo (`model` en el hotsp
 
 El decorado que un juego dibuja con código se ve, pero no se puede mover: el editor solo mueve lo que está en el contenido.
 
+## Mesas de trabajo
+
+Arriba, una pestaña por trabajo: **Escena**, **Dibujo**, **Luz**, **Historia**, **Probar** y **Todo** (`Alt+1`…`Alt+6`). Cada una tiene sus paneles y sus menús, y recuerda cómo se dejó. A su lado, las salas con su miniatura. Son datos: `engine-studio/src/editor/tables.ts`. Pedir un panel que está en otra mesa (`windows.story`) lleva a ella.
+
+**Dibujo** es el único sitio donde se pinta. A la izquierda, lo que se puede dibujar en la sala, también lo que trae el juego; en el centro, en grande y con la sala detrás o sin ella; a la derecha, color y capas; abajo, los fotogramas. «Nuevo sprite» empieza en blanco. Por orden: `table.<mesa>`, `draw.new`, `draw.open { id | path }`, `draw.paper`, `frames.empty`.
+
 ## Encontrar algo
 
 `Ctrl+K` busca cualquier orden, sala o panel por su nombre. `F1` abre la ayuda: cómo se hace cada cosa, con botones que la hacen, y todas las teclas. Los temas están en `engine-studio/src/editor/help.ts`, y nombran las órdenes por su `id`: una prueba avisa si alguna deja de existir. La guía pública, en inglés, es [/docs/editor](../guide/14-editor.md).

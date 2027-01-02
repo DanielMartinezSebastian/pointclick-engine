@@ -75,8 +75,8 @@ export function AssetPanel({ stage, easel, piece, clips, frame: at, onFrame, onM
 }
 
 /** Every frame, small, to go to one. Those that have something painted are marked, and how long each one lasts. */
-function Strip({ stage, piece, layer, index, onPick }: { stage: Stage; piece: Piece; layer: Layer; index: number; onPick: (index: number) => void }) {
+export function Strip({ stage, piece, layer, index, part, onPick }: { /** What of each frame is seen; without it, all of it. */ part?: { x: number; y: number; width: number; height: number } | null; stage: Stage; piece: Piece; layer: Layer; index: number; onPick: (index: number) => void }) {
   const t = useWords(), row = useRef<HTMLDivElement>(null), beats = beatsOf(piece);
-  useEffect(() => { row.current?.querySelectorAll("canvas").forEach((node, i) => { const made = stage.inspect(piece.id, i); if (!made) return; node.width = made.width; node.height = made.height; node.getContext("2d")!.putImageData(new ImageData(made.layers[layer].slice() as Uint8ClampedArray<ArrayBuffer>, made.width, made.height), 0, 0); }); }, [stage, piece, layer]);
+  useEffect(() => { row.current?.querySelectorAll("canvas").forEach((node, i) => { const made = stage.inspect(piece.id, i); if (!made) return; const { x, y, width, height } = part ?? { x: 0, y: 0, width: made.width, height: made.height }; node.width = width; node.height = height; node.getContext("2d")!.putImageData(new ImageData(made.layers[layer].slice() as Uint8ClampedArray<ArrayBuffer>, made.width, made.height), -x, -y); }); }, [stage, piece, layer, part]);
   return <div ref={row} className="pce-studio-strip">{beats.map(({ key, hold }, i) => <button key={key} type="button" aria-label={`${t("Fotograma")} ${i + 1}`} aria-pressed={i === index} data-painted={countPainted(piece.paint, piece, i) ? "" : undefined} onClick={() => onPick(i)}><canvas />{hold > 1 && <small>× {hold}</small>}</button>)}</div>;
 }

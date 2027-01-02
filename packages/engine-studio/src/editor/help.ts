@@ -11,12 +11,13 @@ export interface Gesture { where: Told; does: readonly (readonly [how: Told, wha
 const BEGIN: Told = ["Para empezar", "To begin"], ROOM: Told = ["La sala", "The room"], ART: Told = ["Dibujos y modelos", "Drawings and models"], STORY: Told = ["La historia", "The story"], END: Told = ["Terminar", "Finishing"];
 export const TOPICS: readonly Topic[] = [
   { id: "around", group: BEGIN, title: ["Moverse por el editor", "Finding one's way"], steps: [
-    ["El juego está en el centro y sigue en marcha. A los lados hay paneles con pestañas: pulsa una para verla y otra vez para plegarla.", "The game is in the middle, and it goes on. At both sides there are panels with tabs: press one to see it, and again to fold it."],
+    ["Arriba están las mesas de trabajo: {table.scene}, {table.draw}, {table.light}, {table.story} y {table.try}. Cada una tiene solo lo que hace falta para eso. En {table.all} están todos los paneles.", "Above are the working tables: {table.scene}, {table.draw}, {table.light}, {table.story} and {table.try}. Each one has only what that work needs. In {table.all} there is every panel."],
+    ["A los lados hay paneles con pestañas: pulsa una para verla y otra vez para plegarla.", "At both sides there are panels with tabs: press one to see it, and again to fold it."],
     ["⧉ suelta un panel como ventana. {windows.all} deja solo el juego.", "⧉ lets a panel loose as a window. {windows.all} leaves only the game."],
     ["¿No encuentras algo? {help.find}: escribe lo que quieres hacer y pulsa Intro.", "Something you cannot find? {help.find}: write what you want to do and press Enter."],
     ["Si los paneles se han descolocado: {windows.reset}.", "If the panels are all over the place: {windows.reset}."]] },
   { id: "rooms", group: BEGIN, title: ["Cambiar de sala", "Going to another room"], steps: [
-    ["Elige la sala en la lista de la barra de arriba, a la derecha.", "Choose the room in the list of the bar above, on the right."],
+    ["Pulsa su miniatura, arriba.", "Press its little picture, above."],
     ["Para hacer otra: {room.new}, o {room.new3d} si va a tener volumen.", "To make another one: {room.new}, or {room.new3d} if it is going to have volume."],
     ["Su nombre y lo que hay en ella están en {windows.room}.", "Its name, and what is in it, are in {windows.room}."]] },
   { id: "save", group: BEGIN, title: ["Guardar", "Saving"], steps: [
@@ -31,7 +32,7 @@ export const TOPICS: readonly Topic[] = [
     ["Arrástralo a su sitio. Las esquinas cambian su tamaño y el punto redondo es adonde se va antes de usarlo.", "Drag it to its place. Its corners change its size, and the round dot is where one goes before using it."],
     ["Lo que pasa al tocarlo: {things.story}.", "What happens when it is touched: {things.story}."]] },
   { id: "light", group: ROOM, title: ["Cambiar la iluminación", "Changing the light"], steps: [
-    ["Con {room.edit}, pulsa una luz y arrástrala. Su borde cambia el alcance.", "With {room.edit}, press a light and drag it. Its edge changes how far it reaches."],
+    ["{table.light}: solo se ven las luces. Pulsa una y arrástrala. Su borde cambia el alcance.", "{table.light}: only the lights are seen. Press one and drag it. Its edge changes how far it reaches."],
     ["Su color, su fuerza y si parpadea están en {windows.room}.", "Its colour, its strength and whether it flickers are in {windows.room}."],
     ["La luz general de la sala está en {windows.layers}.", "The light of the whole room is in {windows.layers}."],
     ["Para ver qué hace cada cosa, apágala un momento: {view.layer.lights}, {view.layer.shadows}, {view.layer.atmosphere}.", "To see what each thing does, turn it off for a moment: {view.layer.lights}, {view.layer.shadows}, {view.layer.atmosphere}."]] },
@@ -51,12 +52,13 @@ export const TOPICS: readonly Topic[] = [
     ["Los números exactos están en {windows.piece} o, si es un modelo 3D, en {windows.room}.", "The exact numbers are in {windows.piece} or, if it is a 3D model, in {windows.room}."],
     ["¿Queda detrás o delante de lo que no toca? {edit.front} y {edit.back}.", "Is it behind or in front of the wrong thing? {edit.front} and {edit.back}."]] },
   { id: "paint", group: ART, title: ["Pintar un sprite", "Painting a sprite"], steps: [
-    ["Elige la pieza y abre {windows.asset}. Suelta el panel (⧉) y hazlo grande para verla mejor.", "Select the piece and open {windows.asset}. Let the panel loose (⧉) and make it big to see it better."],
-    ["Coge el lápiz (B), la goma (E) o el cubo (G). Con Alt, cualquier herramienta coge el color de debajo. La rueda acerca.", "Take the pencil (B), the eraser (E) or the bucket (G). With Alt, any tool takes the colour under it. The wheel goes closer."],
+    ["Doble clic en la pieza, o {draw.open}. Para empezar de cero, {draw.new}.", "Two clicks on the piece, or {draw.open}. To begin from nothing, {draw.new}."],
+    ["Coge el lápiz (B), la goma (E) o el cubo (G). Con Alt, cualquier herramienta coge el color de debajo. La rueda acerca y el botón central mueve el papel.", "Take the pencil (B), the eraser (E) or the bucket (G). With Alt, any tool takes the colour under it. The wheel goes closer, and the middle button moves the paper."],
     ["Se pinta en capas, encima del dibujo, sin estropearlo: {pixels.layer.add}.", "One paints in layers, over the drawing, without spoiling it: {pixels.layer.add}."],
-    ["Para retocar algo que ya tiene el juego, ábrelo antes desde {windows.layers}.", "To touch up something that the game already has, open it first from {windows.layers}."]] },
+    ["A la izquierda está lo que se puede dibujar en esa sala, también lo que ya traía el juego. «Fondo» quita o pone la sala detrás.", "On the left is what can be drawn on in that room, also what the game came with. “Background” takes the room away from behind, or puts it back."],
+    ["{draw.back}: lo pintado ya está puesto.", "{draw.back}: what is painted is already there."]] },
   { id: "animate", group: ART, title: ["Animar fotograma a fotograma", "Animating frame by frame"], steps: [
-    ["En {windows.asset}, «Animación»: elige un movimiento, o {frames.repeat} para pintar el siguiente distinto.", "In {windows.asset}, “Animation”: choose a movement, or {frames.repeat} to paint the next one different."],
+    ["En {table.draw}, abajo están los fotogramas. {frames.repeat} para pintar el siguiente distinto o, en un sprite nuevo, {frames.empty}.", "At {table.draw}, the frames are below. {frames.repeat} to paint the next one different or, in a new sprite, {frames.empty}."],
     ["Cada fotograma se puede mover, quitar o hacer que dure más: {frames.earlier}, {frames.later}, {frames.remove}.", "Each frame can be moved, taken away or made to last longer: {frames.earlier}, {frames.later}, {frames.remove}."],
     ["«Papel cebolla» deja ver el anterior y el siguiente mientras pintas.", "“Onion skin” lets you see the one before and the one after while you paint."]] },
 
@@ -84,7 +86,7 @@ export const GESTURES: readonly Gesture[] = [
   { where: ["En la vista 3D", "In the 3D view"], does: [
     [["Botón central", "Middle button"], ["Girar lo que hay debajo o, sobre el fondo, la escena", "Turn what is under it or, over the background, the scene"]], [["Mayús y botón central", "Shift and middle button"], ["Tumbar lo que hay debajo o, sobre el fondo, desplazarse", "Lay down what is under it or, over the background, move"]], [["Botón derecho y arrastrar", "Right button and drag"], ["Desplazarse", "Move"]], [["W, E, R", "W, E, R"], ["Mover, girar, tamaño", "Move, turn, size"]], [["5, 7, 1, 3, 0", "5, 7, 1, 3, 0"], ["Libre, planta, frente, lado, juego", "Free, top, front, side, game"]]] },
   { where: ["Pintando", "Painting"], does: [
-    [["B, E, G, I", "B, E, G, I"], ["Lápiz, goma, cubo, cuentagotas", "Pencil, eraser, bucket, picker"]], [["M, Q, W, T", "M, Q, W, T"], ["Seleccionar: rectángulo, lazo, varita; y mover", "Select: rectangle, lasso, wand; and move"]], [["Botón derecho", "Right button"], ["Pintar con el segundo color", "Paint with the second colour"]], [["Alt", "Alt"], ["Coger el color de debajo", "Take the colour under it"]], [["Rueda", "Wheel"], ["Acercar y alejar", "Closer and further"]]] },
+    [["B, E, G, I", "B, E, G, I"], ["Lápiz, goma, cubo, cuentagotas", "Pencil, eraser, bucket, picker"]], [["M, Q, W, T", "M, Q, W, T"], ["Seleccionar: rectángulo, lazo, varita; y mover", "Select: rectangle, lasso, wand; and move"]], [["Botón derecho", "Right button"], ["Pintar con el segundo color", "Paint with the second colour"]], [["Alt", "Alt"], ["Coger el color de debajo", "Take the colour under it"]], [["Rueda", "Wheel"], ["Acercar y alejar", "Closer and further"]], [["Botón central", "Middle button"], ["Mover el papel", "Move the paper"]], [["Coma y punto", "Comma and full stop"], ["Fotograma anterior y siguiente", "Previous and next frame"]]] },
 ];
 
 /** The orders that a text names. */

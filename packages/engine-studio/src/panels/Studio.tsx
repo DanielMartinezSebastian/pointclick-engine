@@ -12,7 +12,7 @@ import { paletteColors, STYLES, type Settings } from "../pixel/settings";
 import { createStudioApi } from "../api";
 import { createEditorApi } from "../editor/api";
 import { commandsOf, LAYERS, MENUS, pressed, runCommand, type Desk } from "../editor/commands";
-import { getWorkView, resetWorkView, setWorkView, useWorkView } from "../editor/view";
+import { getWorkView, resetWorkView, setWorkView, useWorkView, type WorkView } from "../editor/view";
 import { done, failed, type Result } from "../result";
 import { createDrawer } from "../stage/drawer";
 import { authoringOf, gridOf } from "../stage/native";
@@ -40,6 +40,10 @@ import { createSpinner } from "../stage/spinner";
 import { calm, PER_PIXEL } from "../stage/turning";
 import { bodiesOf, bodyOfPiece, tallAt } from "../editor/space";
 import { getExplorer } from "../explore/explorer";
+import { seenOn, tableOf, tableWith, TABLES, type TableId } from "../editor/tables";
+import { setDrawing } from "./drawing";
+import { ColourPanel, DrawingsPanel, DrawTable } from "./DrawTable";
+import { madeOf, TABLE_BAR, TableBar } from "./TableBar";
 import { RoomLayer } from "./RoomLayer";
 import { StoryPanel, type MakingDesk } from "./StoryWindow";
 import { ContentPanel, LayersPanel, PlayPanel, type GameDesk } from "./GameWindows";
@@ -79,11 +83,18 @@ function zoomsNow(): number[] { const own = fitted(); return own ? [2, 3, 4, 5, 
 interface Pane { id: string; title: string; render: () => ReactNode; at?: [number, number] }
 /** Where each panel goes, and in what order. */
 const SEEN = "pce-studio:preview";
-const PLACES: Record<string, Spot> = { scene: "left/0", room: "left/0", items: "left/0", people: "left/0", layers: "left/0", story: "right/0", dialogues: "right/0", check: "right/1", content: "left/1", play: "left/1", debug: "left/1", piece: "right/0", asset: "right/0", pixels: "right/1", history: "right/1", view: "right/1", perf: "right/1", preview: "right/1", help: "right/1" };
 /** Those that are opened loose, over what is being done. */
 const LOOSE: readonly string[] = ["preview", "help"];
-const BAR = 32; let table: LayoutStore | null = null;
-const getTable = () => (table ??= createLayout("editor"));
+const BAR = 32, TOP = BAR + TABLE_BAR, WHERE = "pce-studio:table", LIGHTS = ["lights", "particles"] as const; const layouts = new Map<TableId, LayoutStore>();
+/** Each table remembers how its panels were left. */
+const getTable = (id: TableId) => { let made = layouts.get(id); if (!made) { const { width } = tableOf(id); made = createLayout(id === "all" ? "editor" : `editor-${id}`, width ? { width } : {}); layouts.set(id, made); } return made; };
+/** How the room was being seen at each one. */
+const leftAt = new Map<TableId, Pick<WorkView, "room" | "space" | "thing">>();
+/** To another table. `asked`: something has just been asked to be seen there. */
+function goToTable(id: TableId, asked = false): void {
+  const now = getWorkView(); if (now.table === id) return; const { table, room, space, thing } = now; leftAt.set(table, { room, space, thing }); setDrawing({ playing: false });
+  setWorkView({ table: id, aim: null, ...seenOn(id, { room, space, thing }, leftAt.get(id), asked) }); try { localStorage.setItem(WHERE, id); } catch { /* A private window. */ }
+}
 
 const NOT_KEPT: Kept = { opening: false, project: false, dirty: false, recovered: false };
 let users = 0;
@@ -130,7 +141,7 @@ export function Page({ sceneId }: StudioProps) {
     follow(); return () => cancelAnimationFrame(request);
   }, [grid]);
   // So do the outlines of those that are selected.
-  const outlined = picked.length > 0;
+  const outlined = picked.length > 0 && (view.table === "scene" || view.table === "all");
   useEffect(() => {
     if (!outlined) return; let request = 0;
     const follow = () => {
@@ -201,17 +212,18 @@ export function Page({ sceneId }: StudioProps) {
     try {
       const files = await Promise.all(layer.images.slice(0, 64).map(async (url, i) => { const answer = await fetch(url); if (!answer.ok) throw new Error(`${url}: ${answer.status}`); return new File([await answer.blob()], `${layer.id}-${String(i + 1).padStart(4, "0")}.${url.split(".").pop()}`); }));
       const [columns, rows] = gridOf(scene), [x, y, w, h] = layer.rect, baseZ = layer.values.baseZ, { depth } = layer.values;
-      const made = await stage.open(files, { name: layer.id, ...(layer.fps ? { fps: Math.round(layer.fps) } : {}), over: { x: x * columns, y: y * rows, width: w * columns, height: h * rows }, depthRow: typeof baseZ === "number" ? rowOf(scene, baseZ) : typeof depth === "number" && depth > 0 ? rows + 40 : 0 });
+      const made = await stage.open(files, { name: layer.id, ...(layer.fps ? { fps: Math.round(layer.fps) } : {}), over: { x: x * columns, y: y * rows, width: w * columns, height: h * rows }, depthRow: typeof baseZ === "number" ? rowOf(scene, baseZ) : typeof depth === "number" && depth > 0 ? rows + 40 : 0, lit: layer.values.receivesLight === true });
       return made.ok ? (stage.edit(`${path}/$hidden`, true), made) : made;
     } catch (error) { return failed("cannot-fetch", error instanceof Error ? error.message : String(error)); }
   };
   useSyncExternalStore(brushes.subscribe, brushes.getState, brushes.getState); useEffect(() => { setWorkView({ frame: 0 }); }, [selected]);
-  const layout = getTable(), arrangement = useLayout(layout), page = usePage();
+  const { table } = view, { panels: PLACES, menus } = tableOf(table), layout = getTable(table), arrangement = useLayout(layout), page = usePage(), composing = table === "scene" || table === "all";
+  useEffect(() => { try { const last = localStorage.getItem(WHERE), one = TABLES.find(({ id }) => id === last); if (one) goToTable(one.id); } catch { /* A private window. */ } }, []);
   // The first time, whoever makes something new begins by its room.
-  const first = game?.opens; useEffect(() => { const spot = first && PLACES[first]; if (spot && layout.get().tabs[spot] === undefined) layout.show({ id: first, spot }, true); }, [first, layout]);
+  const first = game?.opens, firstAt = first && PLACES[first]; useEffect(() => { if (first && firstAt && layout.get().tabs[firstAt] === undefined) layout.show({ id: first, spot: firstAt }, true); }, [first, firstAt, layout]);
   const [finding, setFinding] = useState(false), closeFinding = useCallback(() => setFinding(false), []);
   const desk: Desk = {
-    panels: [], table: layout, showPanel: (id, on) => { if (LOOSE.includes(id) && on && layout.get().tabs[PLACES[id]!] !== id) { const { loose } = layout.get(); layout.set({ loose: [...new Set([...loose, id])] }); } else if (PLACES[id]) layout.show({ id, spot: PLACES[id]! }, on); }, showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
+    panels: [], table: layout, showPanel: (id, on) => { const here = getWorkView().table, to = tableWith(id, here); if (!to || (!on && to !== here)) return; if (to !== here) goToTable(to, true); const spot = tableOf(to).panels[id], its = getTable(to); if (!spot) return; if (LOOSE.includes(id) && on && its.get().tabs[spot] !== id) its.set({ loose: [...new Set([...its.get().loose, id])] }); else its.show({ id, spot }, on); }, goTo: (to) => goToTable(to), showSides: (on) => layout.set({ away: on ? [] : ["left", "right"] }), bare: arrangement.away.length === 2,
     written: live?.written() ?? null, openLayer,
     t, stage, locale, bring: bringFile, bringModel, bringCharacter, space: spaceHands, explorer: getExplorer(), easel: brushes, sceneId, view, setView: setWorkView, overrides, setOverrides: setStudioOverrides, game, zooms, pick: () => file.current?.click(), fetch: (args) => createStudioApi(stage).open(args as { url: string }),
     give: (name, bytes) => { const url = URL.createObjectURL(new Blob([bytes as BlobPart])), a = document.createElement("a"); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 20000); }, download: () => save(), leave: () => { if (game?.leave) { void getKeeper().flush().then(game.leave); return; } const url = new URL(window.location.href); for (const name of EDITOR_NAMES) url.searchParams.delete(name); window.location.assign(url); },
@@ -246,7 +258,7 @@ export function Page({ sceneId }: StudioProps) {
   /** What can be done with a piece, and with those that are selected with it. */
   const pieceMenu = (e: { clientX: number; clientY: number; preventDefault(): void }, one: Piece) => {
     const ids = picked.includes(one.id) ? [...picked] : withGroup(here, one); stage.pick([...ids.filter((id) => id !== one.id), one.id]);
-    const entries: Entry[] = [["windows.asset", { on: true }, t("Editar su dibujo")], ["assets.room-colours", { ids }], ["assets.lit", { ids }], null, ["edit.turn.left", { ids }], ["edit.turn.right", { ids }], null, ["edit.duplicate", { ids }], ["edit.copy", { ids }], ["history.variant", { id: one.id }], null, ...(ids.length > 1 ? [["edit.group", { ids }] as const] : []), ...(one.group ? [["edit.ungroup", { ids }] as const] : []), ["edit.front", { ids }], ["edit.back", { ids }], null, ["assets.hidden", { ids }], ["assets.locked", { ids }], ["edit.remove", { ids }]];
+    const entries: Entry[] = [["draw.open", { id: one.id }, t("Retocar su dibujo")], ["assets.room-colours", { ids }], ["assets.lit", { ids }], null, ["edit.turn.left", { ids }], ["edit.turn.right", { ids }], null, ["edit.duplicate", { ids }], ["edit.copy", { ids }], ["history.variant", { id: one.id }], null, ...(ids.length > 1 ? [["edit.group", { ids }] as const] : []), ...(one.group ? [["edit.ungroup", { ids }] as const] : []), ["edit.front", { ids }], ["edit.back", { ids }], null, ["assets.hidden", { ids }], ["assets.locked", { ids }], ["edit.remove", { ids }]];
     openMenu(e, ids.length > 1 ? `${ids.length} ${t("piezas a la vez")}` : one.name, entries);
   };
   // ── With the mouse, over the room ──
@@ -270,7 +282,7 @@ export function Page({ sceneId }: StudioProps) {
   const nearer = (from: number, to: number) => { const { scene } = getSceneState(), { projection, FEET_Y } = authoringOf(scene), tall = (row: number) => tallAt(scene, projection.floorZ(row, FEET_Y)); return tall(to) / tall(from); };
   const drag = (e: ReactPointerEvent) => {
     const round = turned.current; if (round) { const [dx, dy] = [e.clientX - round.x, e.clientY - round.y].map((n) => (round.calm ? calm(n) : n)) as [number, number], { piece: one, high } = round; spinner.turn(one.id, high ? { height: Math.max(4, Math.min(rows * 4, Math.round((one.height * (high - (e.clientY - round.y))) / high))) } : one.kind === "picture" ? { angle: (((Math.round(one.angle - dx * PER_PIXEL)) % 360) + 360) % 360 } : spunChange(one, dx, dy, e.shiftKey)); return; }
-    const step = walked.current; if (step) { moveZoom(e.clientX - step.x, e.clientY - step.y); walked.current = { x: e.clientX, y: e.clientY }; return; } const from = held.current, at = from && roomPoint(e.clientX, e.clientY); if (!from || !at) return; const dx = Math.round(at.x - from.x), dy = Math.round(at.y - from.y); if (from.from.size && [...from.from].some(([id, was]) => { const now = stage.getState().pieces.find((one) => one.id === id); return now && (now.x !== was.x + dx || now.y !== was.y + dy); })) tell(stage.changeAll([...from.from.keys()], ({ id }) => { const was = from.from.get(id)!; return { x: was.x + dx, y: was.y + dy, ...(view.shrink ? { height: Math.max(4, Math.round(was.height * nearer(was.y, was.y + dy))) } : {}) }; }));
+    const step = walked.current; if (step) { moveZoom(e.clientX - step.x, e.clientY - step.y); walked.current = { x: e.clientX, y: e.clientY }; return; } const from = held.current, at = from && roomPoint(e.clientX, e.clientY); if (!from || !at) return; const dx = Math.round(at.x - from.x), dy = Math.round(at.y - from.y); if (from.from.size && [...from.from].some(([id, was]) => { const now = stage.getState().pieces.find((one) => one.id === id); return now && (now.x !== was.x + dx || now.y !== was.y + dy); })) tell(stage.changeAll([...from.from.keys()], ({ id }) => { const was = from.from.get(id)!; return { x: was.x + dx, y: was.y + dy, ...(view.shrink && !stage.getState().pieces.find((one) => one.id === id)?.paper ? { height: Math.max(4, Math.round(was.height * nearer(was.y, was.y + dy))) } : {}) }; }));
   };
   const drop = () => { const round = turned.current; if (round) spinner.end(round.piece.id); held.current = walked.current = turned.current = null; };
 
@@ -283,6 +295,7 @@ export function Page({ sceneId }: StudioProps) {
 
   /** What is selected, where it is in the world. */
   const chosenBody = () => { const room = gameNow?.scenes[sceneId]; if (!gameNow || !room) return undefined; const kit = kitOf(gameNow, sceneId); if (view.thing) return bodiesOf(gameNow, sceneId, kit).find(({ path }) => path === view.thing); const pose = piece && getSceneAnimationState().poses[`studio:${piece.id}`]; return pose && piece ? bodyOfPiece(piece, pose, kit) : undefined; };
+  const seeFile = (url: string) => (url.startsWith("studio:file/") ? state.files[url.slice(12)] ?? "" : url);
   const one = (pane: Pane) => [pane], panels: Pane[] = [
     { id: "scene", title: t("Escena"), render: () => <>
       <button type="button" className="pce-studio-main" onClick={() => file.current?.click()}>{t("Importar modelo o imagen")}</button>
@@ -296,11 +309,14 @@ export function Page({ sceneId }: StudioProps) {
       {(undo || redo) && <div className="pce-studio-two"><button type="button" disabled={!undo} title="Ctrl+Z" onClick={() => tell(stage.undo())}>{t("Deshacer")}</button><button type="button" disabled={!redo} title="Ctrl+Shift+Z" onClick={() => tell(stage.redo())}>{t("Rehacer")}</button></div>}
       {pieces.length > 0 && <button type="button" onClick={download}>{t("Descargar todo (ZIP)")}</button>}
     </> },
+    { id: "drawings", title: t("Dibujos"), render: () => <DrawingsPanel here={here} selected={piece?.id ?? null} layers={written ? layersOf(written, edits, sceneId) : []} see={seeFile} run={order} /> },
+    ...(piece ? one({ id: "colour", title: t("Color y capas"), render: () => <ColourPanel key={piece.id} stage={stage} easel={brushes} piece={piece} frame={view.frame} onFrame={(frame) => setWorkView({ frame })} clips={clips[piece.id] ?? []} run={order} tell={tell} /> }) : []),
     ...(piece ? one({ id: "piece", title: t("Pieza"), render: () => <>
       <label className="pce-studio-pick"><span>{t("Nombre")}</span><input key={`${piece.id} ${piece.name}`} type="text" aria-label={t("Nombre")} defaultValue={piece.name} onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== piece.name) change({ name }); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></label>
-      <Range label={t("Altura")} unit=" px" min={4} max={rows} value={piece.height} onChange={(height) => change({ height })} />
+      {composing && <button type="button" className="pce-studio-main" onClick={() => order("draw.open", { id: piece.id })}>{t("Retocar su dibujo")}</button>}
+      {!piece.paper && <><Range label={t("Altura")} unit=" px" min={4} max={rows} value={piece.height} onChange={(height) => change({ height })} />
       <Range label={t("Giro")} unit="°" min={0} max={359} value={piece.angle} onChange={(angle) => change({ angle })} />
-      <Range label={t("Vista desde arriba")} unit="°" min={-85} max={85} value={piece.settings.elevation} onChange={(elevation) => draw({ elevation })} />
+      <Range label={t("Vista desde arriba")} unit="°" min={-85} max={85} value={piece.settings.elevation} onChange={(elevation) => draw({ elevation })} /></>}
       {piece.kind === "model" && <><Range label={t("Tumbar hacia delante")} unit="°" min={-180} max={180} value={piece.settings.leanX} onChange={(leanX) => draw({ leanX })} /><Range label={t("Tumbar de lado")} unit="°" min={-180} max={180} value={piece.settings.leanZ} onChange={(leanZ) => draw({ leanZ })} /></>}
       <Range label={t("Columna")} min={0} max={columns} value={piece.x} onChange={(x) => change({ x })} />
       <Range label={t("Fila del pie")} min={0} max={rows + 40} value={piece.y} onChange={(y) => change({ y })} />
@@ -321,7 +337,7 @@ export function Page({ sceneId }: StudioProps) {
     </> }) : []),
     ...(piece ? one({ id: "history", title: t("Historial"), render: () => <><HistoryPanel stage={stage} piece={piece} state={state} tell={tell} /></> }) : []),
     ...(game ? one({ id: "debug", title: t("Debug"), render: () => <><DebugPanel game={{ ...game, rooms: roomsOf(gameNow, game.rooms, locale), go: (room, at) => { if (game.rooms.some(({ id }) => id === room)) game.go(room, at); else goTo(room); } }} /></> }) : []),
-    ...(making ? one({ id: "room", title: t("Sala"), render: () => <><RoomPanel desk={making} view={view} setView={setWorkView} people={people} /></> }) : []),
+    ...(making ? one({ id: "room", title: t("Sala"), render: () => <><RoomPanel desk={making} view={view} setView={setWorkView} people={people} {...(table === "light" ? { only: LIGHTS } : {})} /></> }) : []),
     ...(making ? one({ id: "people", title: t("Personajes"), render: () => <><PeoplePanel desk={making} id={view.who} onId={(who) => setWorkView({ who })} /></> }) : []),
     ...(making ? one({ id: "items", title: t("Objetos"), render: () => <><ItemsPanel desk={making} id={view.item} onId={(item) => setWorkView({ item })} /></> }) : []),
     ...(making ? one({ id: "story", title: t("Historia"), render: () => <><StoryPanel desk={making} owner={view.story ?? view.thing} onOwner={(story) => setWorkView({ story })} /></> }) : []),
@@ -339,26 +355,29 @@ export function Page({ sceneId }: StudioProps) {
       <Check label={t("Calidad baja, para ir ligero")} value={overrides.quality === "low"} onChange={(low) => setStudioOverrides({ quality: low ? "low" : null })} />
     </> },
     { id: "preview", title: t("Vista previa"), at: [-(arrangement.away.includes("right") ? 0 : arrangement.width.right) - 372, -310], render: () => <PreviewPanel chosen={chosenBody()} /> },
-    { id: "help", title: t("Ayuda"), at: [-(arrangement.away.includes("right") ? 0 : arrangement.width.right) - 392, 48], render: () => <HelpPanel commands={commandsOf(desk)} menus={MENUS} run={order} t={t} spanish={locale.startsWith("es")} /> },
+    { id: "help", title: t("Ayuda"), at: [-(arrangement.away.includes("right") ? 0 : arrangement.width.right) - 392, TOP + 12], render: () => <HelpPanel commands={commandsOf(desk)} menus={MENUS} run={order} t={t} spanish={locale.startsWith("es")} /> },
   ];
-  desk.panels = panels.map(({ id, title }) => ({ id, title, seen: layout.seen({ id, spot: PLACES[id]! }, panels.find((one) => PLACES[one.id] === PLACES[id])!.id) }));
-  useRoom(BAR, sidesOf(arrangement, panels.map((panel) => ({ ...panel, spot: PLACES[panel.id]! })), page), true);
+  /** Those of this table, in its own order. */
+  const mine = Object.keys(PLACES).flatMap((id) => panels.filter((one) => one.id === id)); desk.panels = panels.filter(({ id }) => id !== "asset" || table === "all").map(({ id, title }) => ({ id, title, seen: PLACES[id] !== undefined && layout.seen({ id, spot: PLACES[id]! }, mine.find((one) => PLACES[one.id] === PLACES[id])!.id) }));
+  useRoom(TOP, sidesOf(arrangement, mine.map((panel) => ({ ...panel, spot: PLACES[panel.id]! })), page), true);
 
   if (typeof document === "undefined") return null;
   return createPortal(<div className="pce-studio" data-page-cursor data-over={over || undefined} data-drop={t("Suéltalo aquí")}>
     <style>{STYLE}</style>
     <input ref={file} type="file" multiple hidden accept={ACCEPT} aria-label={t("Archivos de la pieza")} onChange={(e) => { bring([...(e.target.files ?? [])]); e.target.value = ""; }} />
     <input ref={(node) => { asking.current.input = node; if (node) node.oncancel = () => { asking.current.told?.(null); asking.current.told = null; }; }} type="file" hidden data-testid="studio-ask" aria-label={t("Archivo para el juego")} onChange={(e) => { asking.current.told?.(e.target.files?.length ? [...e.target.files] : null); asking.current.told = null; }} />
-    <MenuBar menus={MENUS} commands={commandsOf(desk)} run={order} onOpen={measure} t={t} status={said || [gameNow && Object.keys(gameNow.scenes).length > 1 ? "" : roomsOf(gameNow, game?.rooms ?? [], locale).find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : "", saved.opening ? t("Abriendo…") : saved.recovered ? t("Recuperado: sin guardar en el proyecto") : saved.project && saved.dirty ? t("Sin guardar") : ""].filter(Boolean).join(" · ")}>{gameNow && Object.keys(gameNow.scenes).length > 1 && <select aria-label={t("Ir a otra sala")} title={t("Ir a otra sala")} data-testid="studio-rooms" value={sceneId} onKeyDown={(e) => e.stopPropagation()} onChange={(e) => order(`game.room.${e.target.value}`)}>{roomsOf(gameNow, game?.rooms ?? [], locale).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select>}</MenuBar>
+    <MenuBar menus={MENUS.filter(([id]) => !menus || menus.includes(id))} commands={commandsOf(desk).filter(({ id }) => table === "all" || !id.startsWith("windows.") || PLACES[id.slice(8)] !== undefined || !panels.some((one) => one.id === id.slice(8)))} run={order} onOpen={measure} t={t} status={said || [roomsOf(gameNow, game?.rooms ?? [], locale).find(({ id }) => id === sceneId)?.label ?? sceneId, piece?.name, Object.keys(edits).length ? `${t("Cambios")}: ${Object.keys(edits).length}` : "", zoom ? `× ${zoom}` : "", saved.opening ? t("Abriendo…") : saved.recovered ? t("Recuperado: sin guardar en el proyecto") : saved.project && saved.dirty ? t("Sin guardar") : ""].filter(Boolean).join(" · ")} />
+    <TableBar table={table} rooms={gameNow ? roomsOf(gameNow, game?.rooms ?? [], locale) : []} room={sceneId} backgroundOf={(room) => madeOf(gameNow?.scenes[room], seeFile)} run={order} t={t} />
+    {table === "draw" && <DrawTable stage={stage} easel={brushes} piece={piece} frame={view.frame} onFrame={(frame) => setWorkView({ frame })} room={roomsOf(gameNow, game?.rooms ?? [], locale).find(({ id }) => id === sceneId)?.label ?? sceneId} run={order} onMenu={openMenu} tell={tell} />}
     {finding && <Palette commands={commandsOf(desk)} menus={MENUS} run={order} onClose={closeFinding} t={t} />}
     {grid && <div ref={lines} className="pce-studio-grid" hidden />}
-    {outlined && <div ref={marks} className="pce-studio-marks" aria-hidden />}
-    {view.space && gameNow?.scenes[sceneId] && <SpaceLayer stage={stage} state={state} now={gameNow} sceneId={sceneId} view={view} run={order} onMenu={openMenu} tell={tell} />}
-    {!view.space && (view.room || view.aim) && !inPerspective() && gameNow?.scenes[sceneId] && <RoomLayer onStory={(path) => order("story.open", { path })} onMenu={openMenu} stage={stage} now={gameNow} sceneId={sceneId} view={view} zooms={zoomsNow} tell={tell} />}
-    {!view.space && !view.room && !view.aim && !inPerspective() && ((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onContextMenu={handsMenu} onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
-    {piece?.kind === "model" && picked.length === 1 && !piece.locked && !piece.hidden && !view.space && !view.room && !view.aim && !inPerspective() && <button ref={turner} type="button" className="pce-studio-turner" data-testid="studio-turner" aria-label={t("Girar")} title={t("Arrastra para girarlo; con Mayús, se inclina")} onPointerDown={(e) => { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); turned.current = { piece, x: e.clientX, y: e.clientY, calm: true }; }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onKeyDown={(e) => { const by = e.key === "ArrowLeft" ? -15 : e.key === "ArrowRight" ? 15 : 0; if (by) { e.preventDefault(); order("edit.turn", { by }); } }}>↻</button>}
-    {piece && picked.length === 1 && !piece.locked && !piece.hidden && !view.space && !view.room && !view.aim && !inPerspective() && <button ref={grower} type="button" className="pce-studio-grower" data-testid="studio-grower" aria-label={t("Cambiar el tamaño")} title={t("Arrastra arriba o abajo para cambiar su tamaño")} onPointerDown={(e) => { const at = roomPoint(0, 0), own = stage.boxes().find(({ id }) => id === piece.id); if (e.button !== 0 || !at || !own) return; e.currentTarget.setPointerCapture(e.pointerId); turned.current = { piece, x: e.clientX, y: e.clientY, high: Math.max(8, own.height * at.pixel) }; }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onKeyDown={(e) => { const by = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (by) { e.preventDefault(); change({ height: Math.max(4, piece.height + by) }); } }} />}
+    {outlined && composing && <div ref={marks} className="pce-studio-marks" aria-hidden />}
+    {view.space && table !== "draw" && gameNow?.scenes[sceneId] && <SpaceLayer stage={stage} state={state} now={gameNow} sceneId={sceneId} view={view} run={order} onMenu={openMenu} tell={tell} />}
+    {!view.space && table !== "draw" && (view.room || view.aim) && !inPerspective() && gameNow?.scenes[sceneId] && <RoomLayer {...(table === "light" ? { only: LIGHTS } : {})} onDraw={(path) => order("draw.open", { path })} onStory={(path) => order("story.open", { path })} onMenu={openMenu} stage={stage} now={gameNow} sceneId={sceneId} view={view} zooms={zoomsNow} tell={tell} />}
+    {composing && !view.space && !view.room && !view.aim && !inPerspective() && ((moving && here.length > 0) || zoom > 0) && <div className="pce-studio-hands" data-testid="studio-hands" onDoubleClick={(e) => { const at = roomPoint(e.clientX, e.clientY), found = at && under(at.x, at.y); if (found) order("draw.open", { id: found.id }); }} onContextMenu={handsMenu} onPointerDown={grab} onMouseDown={(e) => { if (e.button === 1) e.preventDefault(); }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} />}
+    {composing && piece?.kind === "model" && picked.length === 1 && !piece.locked && !piece.hidden && !view.space && !view.room && !view.aim && !inPerspective() && <button ref={turner} type="button" className="pce-studio-turner" data-testid="studio-turner" aria-label={t("Girar")} title={t("Arrastra para girarlo; con Mayús, se inclina")} onPointerDown={(e) => { if (e.button !== 0) return; e.currentTarget.setPointerCapture(e.pointerId); turned.current = { piece, x: e.clientX, y: e.clientY, calm: true }; }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onKeyDown={(e) => { const by = e.key === "ArrowLeft" ? -15 : e.key === "ArrowRight" ? 15 : 0; if (by) { e.preventDefault(); order("edit.turn", { by }); } }}>↻</button>}
+    {composing && piece && !piece.paper && picked.length === 1 && !piece.locked && !piece.hidden && !view.space && !view.room && !view.aim && !inPerspective() && <button ref={grower} type="button" className="pce-studio-grower" data-testid="studio-grower" aria-label={t("Cambiar el tamaño")} title={t("Arrastra arriba o abajo para cambiar su tamaño")} onPointerDown={(e) => { const at = roomPoint(0, 0), own = stage.boxes().find(({ id }) => id === piece.id); if (e.button !== 0 || !at || !own) return; e.currentTarget.setPointerCapture(e.pointerId); turned.current = { piece, x: e.clientX, y: e.clientY, high: Math.max(8, own.height * at.pixel) }; }} onPointerMove={drag} onPointerUp={drop} onPointerCancel={drop} onKeyDown={(e) => { const by = e.key === "ArrowUp" ? 1 : e.key === "ArrowDown" ? -1 : 0; if (by) { e.preventDefault(); change({ height: Math.max(4, piece.height + by) }); } }} />}
     {menu && <ContextMenu t={t} asked={menu} commands={commandsOf(desk)} run={order} onClose={closeMenu} />}
-    <Workspace store={layout} panels={panels.map(({ id, title, render, at }): Panel => ({ id, title, render, spot: PLACES[id]!, ...(at ? { at } : {}) }))} top={BAR} words={folding} />
+    <Workspace store={layout} panels={mine.map(({ id, title, render, at }): Panel => ({ id, title, render, spot: PLACES[id]!, ...(at ? { at } : {}) }))} top={TOP} words={folding} />
   </div>, document.body);
 }

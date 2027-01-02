@@ -1,6 +1,6 @@
 # Mesas de trabajo: propuesta para el editor y el taller de sprites
 
-2-1-2027. **Propuesta, sin construir.** La pidió el owner: pintar no tiene su sitio, el taller de sprites no se entiende y cambiar de sala cuesta.
+2-1-2027. **Aceptada por el owner; hechos los pasos 1 y 2.** La pidió él: pintar no tiene su sitio, el taller de sprites no se entiende y cambiar de sala cuesta.
 
 ## Qué pasa hoy
 
@@ -52,19 +52,19 @@ Abre con una pregunta, «¿Qué quieres hacer?», y cuatro caminos: **sprite nue
 
 ## Orden
 
-1. **Mesas y salas.** Pestañas, tira de salas, y cada panel y menú en su mesa. Se nota desde el primer día y no cambia lo que ya funciona.
-2. **Mesa de dibujo**, para las piezas del editor, con fondo a elegir y fotogramas abajo. Y «nuevo sprite».
+1. **Hecho. Mesas y salas.** Pestañas, tira de salas, y cada panel y menú en su mesa. Se nota desde el primer día y no cambia lo que ya funciona.
+2. **Hecho. Mesa de dibujo**, para las piezas del editor, con fondo a elegir y fotogramas abajo. Y «nuevo sprite».
 3. **Cualquier imagen del juego**: el cajón, el catálogo y las imágenes cambiadas.
 4. **Taller de sprites** nuevo, con esa misma mesa y su pantalla de entrada.
 5. **Luz** e **Historia** con sus vistas propias: ver solo la luz, y el mapa de salas.
 
 Con cada paso, su prueba de navegador, la ayuda (`F1`) y `/docs/editor`.
 
-## Lo que decide el owner
+## Lo que decidió el owner (2-1-2027)
 
-1. **Una imagen que se usa en varios sitios**: al pintarla, ¿cambia en todos? Recomendado: sí, avisando, con un botón «Solo aquí» que hace una copia.
-2. **El taller de sprites**: ¿página aparte, o una parte del editor? Recomendado: aparte, con la misma mesa de dibujo. Sirve también a quien no hace un juego con este motor.
-3. **Por dónde empezar**. Recomendado: 1 y 2 seguidos, y probarlo antes de seguir.
+1. **Una imagen que se usa en varios sitios**: al pintarla, ¿cambia en todos? **Sí, avisando**, con un botón «Solo aquí» que hace una copia. Entra con el paso 3: hoy una imagen del juego se abre como pieza de su sala.
+2. **El taller de sprites**: ¿página aparte, o una parte del editor? **Aparte**: es una herramienta especializada en crear pixel art. Con la misma mesa de dibujo.
+3. **Por dónde empezar**. **1 y 2 seguidos**, y probarlo antes de seguir.
 
 ## Riesgos
 

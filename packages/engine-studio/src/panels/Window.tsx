@@ -28,7 +28,9 @@ export function Window({ id, title, at: [left, top], open: starts = true, words,
     const fit = () => { if (held.current || sized.current) return; const { bottom, top } = node.getBoundingClientRect(), over = bottom - (innerHeight - 8); if (over > 0 && top > 40) setLift((now) => now + Math.min(over, top - 40)); };
     const watch = new ResizeObserver(fit); watch.observe(node); return () => { watch.disconnect(); setLift(0); };
   }, [place.open]);
-  const { x, y } = typeof innerWidth === "undefined" ? place : { x: Math.min(place.x, Math.max(0, innerWidth - 120)), y: Math.min(place.y, innerHeight - 32) - lift };
+  /** Under the bars, that are always in front. */
+  const under = typeof document === "undefined" ? 0 : parseFloat(document.documentElement.style.getPropertyValue("--pce-editor-bar")) || 0;
+  const { x, y } = typeof innerWidth === "undefined" ? place : { x: Math.min(place.x, Math.max(0, innerWidth - 120)), y: Math.max(under, Math.min(place.y, innerHeight - 32) - lift) };
   const size = (e: ReactPointerEvent) => {
     const from = sized.current; if (from?.pointer !== e.pointerId) return; const [across, down] = EDGES[from.edge], { from: was } = from, dx = e.clientX - from.x, dy = e.clientY - from.y;
     const room = across < 0 ? was.right : innerWidth - was.left, width = across ? Math.min(room - 4, Math.max(LEAST, was.width + dx * across)) : undefined, height = down ? Math.min(innerHeight - was.top - 4, Math.max(LOW, was.height + dy)) : undefined;

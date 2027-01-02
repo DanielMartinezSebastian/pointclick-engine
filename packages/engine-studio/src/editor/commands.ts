@@ -11,6 +11,8 @@ import { countPainted } from "../paint/layers";
 import { fromText, isHex, toText, type TextPicture } from "../paint/paint";
 import { beatsOf } from "../paint/timeline";
 import { helpCommands } from "./help";
+import { drawCommands } from "./drawCommands";
+import { TABLES, type TableId } from "./tables";
 import { layoutCommands, type Arrangement } from "./layoutCommands";
 import { pixelCommands } from "./pixelCommands";
 import { adventureCommands, goTo, kitOf, roomsOf, type AdventureDesk } from "./adventureCommands";
@@ -62,6 +64,8 @@ export interface Desk extends Omit<AdventureDesk, "addThing"> {
   discardWork(): Promise<Result<unknown>>;
   /** Opens the way to find any order. */
   find?(): void;
+  /** Goes to another working table. */
+  goTo?(table: TableId): void;
 }
 
 export const LAYERS = [["lights", "Luces"], ["shadows", "Sombras"], ["atmosphere", "Atmósfera"], ["sky", "Luna y estrellas"], ["weather", "Lluvia y niebla"], ["particles", "Partículas"], ["cameraEffects", "Efectos de cámara"], ["time", "Tiempo en marcha"]] as const satisfies readonly (readonly [Exclude<keyof StudioOverrides, "quality">, Word])[];
@@ -209,7 +213,9 @@ export function commandsOf(desk: Desk): Command[] {
 
     ...desk.panels.map(({ id, title, seen }): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: title, on: seen, args: "{ on? }", run: ({ on }) => { desk.showPanel(id, typeof on === "boolean" ? on : !seen); return say(); } })),
     // Those of a piece are there though there is none, to say what is missing.
-    ...([["piece", "Pieza"], ["asset", "Asset"], ["pixels", "Pixelado"], ["history", "Historial"]] as const).filter(([id]) => desk.panels.length > 0 && !desk.panels.some((one) => one.id === id)).map(([id, label]): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: t(label), why: t("Elige antes una pieza."), run: () => say() })),
+    ...([["piece", "Pieza"], ["asset", "Asset"], ["pixels", "Pixelado"], ["history", "Historial"]] as const).filter(([id]) => desk.panels.length > 0 && !desk.panels.some((one) => one.id === id)).map(([id, label]): Command => ({ id: `windows.${id}`, menu: "windows", section: "windows", label: t(label), why: noPiece, run: () => { desk.showPanel(id, true); return say(); } })),
+    ...(desk.goTo ? TABLES.map(({ id, name }, i): Command => ({ id: `table.${id}`, menu: "windows", section: "Mesas de trabajo", label: t(name), keys: `Alt+${i + 1}`, on: view.table === id, args: "(): goes to that working table: its panels, its menus and its view", run: () => { desk.goTo!(id); return say(); } })) : []),
+    ...(desk.goTo ? drawCommands({ t, stage, sceneId: desk.sceneId, frame: view.frame, now: view.table, setFrame: (frame) => setView({ frame }), open: desk.goTo, openLayer: desk.openLayer }) : []),
     { id: "windows.all", menu: "windows", section: "all", label: t("Solo el juego"), keys: "Shift+Tab", on: desk.bare, args: "{ on? }", run: ({ on }) => { desk.showSides(typeof on === "boolean" ? !on : desk.bare); return say(); } },
     ...layoutCommands(desk.table, t, "windows"),
     ...helpCommands({ t, show: () => desk.showPanel("help", true), find: () => desk.find?.() }),

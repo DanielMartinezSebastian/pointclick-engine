@@ -1,5 +1,6 @@
 // How the room is being looked at while working. It is not part of what is made: it is neither saved nor undone.
 import { useSyncExternalStore } from "react";
+import type { TableId } from "./tables";
 
 /** From where a room is looked at with its depth. */
 export type SpaceView = "free" | "top" | "front" | "side" | "game";
@@ -7,6 +8,8 @@ export type SpaceView = "free" | "top" | "front" | "side" | "game";
 export type Grip = "move" | "turn" | "size";
 export type SpaceLayer = "floor" | "walls" | "things" | "lights" | "planes" | "models" | "game";
 export interface WorkView {
+  /** The working table that one is at. */
+  table: TableId;
   /** Pixels of the screen for each one of the game; 0, as the game wants. */
   zoom: number;
   /** The lines between the pixels. */
@@ -36,7 +39,7 @@ export interface WorkView {
   /** Somebody with volume, by the name that the game knows them by. */
   who: string | null;
 }
-const START: WorkView = { zoom: 0, grid: false, hands: true, path: "", frame: 0, room: false, thing: null, aim: null, space: null, grip: "move", snap: false, shrink: false, unseen: [], story: null, dialogue: null, item: null, who: null };
+const START: WorkView = { table: "scene", zoom: 0, grid: false, hands: true, path: "", frame: 0, room: false, thing: null, aim: null, space: null, grip: "move", snap: false, shrink: false, unseen: [], story: null, dialogue: null, item: null, who: null };
 
 let current = START;
 const listeners = new Set<() => void>();

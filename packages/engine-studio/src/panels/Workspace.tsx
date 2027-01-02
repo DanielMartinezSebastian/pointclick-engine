@@ -24,16 +24,16 @@ const START: Layout = { tabs: {}, away: [], width: { left: 290, right: 300 }, sp
 
 export interface LayoutStore { get(): Layout; set(patch: Partial<Layout>): void; subscribe(tell: () => void): () => void; /** Puts a panel in sight, or away. */ show(panel: Pick<Panel, "id" | "spot">, on: boolean): void; seen(panel: Pick<Panel, "id" | "spot">, first?: string): boolean; reset(): void }
 /** The arrangement is remembered in this browser, by its name. */
-export function createLayout(name: string): LayoutStore {
-  const key = `pce-studio:${name}`, listeners = new Set<() => void>(); let now = START;
-  try { const kept = JSON.parse(localStorage.getItem(key) ?? "null") as Partial<Layout> | null; if (kept) now = { ...START, ...kept, width: { ...START.width, ...kept.width }, split: { ...START.split, ...kept.split } }; } catch { /* A private window, or none at all. */ }
+export function createLayout(name: string, first: Partial<Layout> = {}): LayoutStore {
+  const key = `pce-studio:${name}`, listeners = new Set<() => void>(), begin: Layout = { ...START, ...first }; let now = begin;
+  try { const kept = JSON.parse(localStorage.getItem(key) ?? "null") as Partial<Layout> | null; if (kept) now = { ...begin, ...kept, width: { ...begin.width, ...kept.width }, split: { ...begin.split, ...kept.split } }; } catch { /* A private window, or none at all. */ }
   const store: LayoutStore = {
     get: () => now,
     set(patch) { now = { ...now, ...patch }; try { localStorage.setItem(key, JSON.stringify(now)); } catch { /* It lasts as long as the page. */ } listeners.forEach((tell) => tell()); },
     subscribe(tell) { listeners.add(tell); return () => { listeners.delete(tell); }; },
     show({ id, spot }, on) { const side = spot.split("/")[0] as Side; if (now.loose.includes(id)) { if (!on) store.set({ loose: now.loose.filter((one) => one !== id), tabs: { ...now.tabs, [spot]: null } }); return; } store.set({ tabs: { ...now.tabs, [spot]: on ? id : null }, away: on ? now.away.filter((one) => one !== side) : now.away }); },
     seen: ({ id, spot }, first) => now.loose.includes(id) || (!now.away.includes(spot.split("/")[0] as Side) && (now.tabs[spot] === undefined ? first === id : now.tabs[spot] === id)),
-    reset: () => store.set(START),
+    reset: () => store.set(begin),
   };
   return store;
 }

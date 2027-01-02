@@ -28,6 +28,13 @@ export async function picture(): Promise<{ png: string; width: number; height: n
   return { png, width, height, of: (place) => { point.set(...place).project(camera); return [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height]; }, at: (x, y) => [((((x - columns / 2) * unit - right) / wide) + 0.5) * width, (0.5 - ((rows / 2 - y) * unit - up) / high) * height] };
 }
 
+/** The room as it is now without one of its pieces, in that canvas; and which rectangle of it that is, in its pixels. `null`, it cannot be seen so. */
+export function roomBehind(target: HTMLCanvasElement, piece: string): { x: number; y: number; width: number; height: number } | null {
+  const now = fixed(), pen = target.getContext("2d"); if (!now || !pen) return null; const { camera, canvas, gl, scene } = now, box = canvas.getBoundingClientRect(), at = roomPoint(box.left, box.top); if (!at || !canvas.width) return null;
+  const mesh = scene.getObjectByName(`scene-sprite:studio:${piece}`), was = mesh?.visible ?? false; if (mesh) mesh.visible = false; try { gl.render(scene, camera); target.width = canvas.width; target.height = canvas.height; pen.drawImage(canvas, 0, 0); } finally { if (mesh) mesh.visible = was; }
+  return { x: at.x, y: at.y, width: box.width / at.pixel, height: box.height / at.pixel };
+}
+
 /** The game, bigger: only the page changes, and the game does not know. */
 let zoom = { scale: 1, x: 0, y: 0 };
 const base = (canvas: HTMLCanvasElement) => { const box = canvas.getBoundingClientRect(); return { left: box.left - zoom.x, top: box.top - zoom.y, width: box.width / zoom.scale, height: box.height / zoom.scale }; };

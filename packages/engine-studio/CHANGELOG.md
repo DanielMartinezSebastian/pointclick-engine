@@ -6,11 +6,15 @@ All notable changes to `@pointclick-engine/engine-studio` are documented in this
 
 ### Fixed
 
+- A picture of the game that is opened to be touched up keeps the light that it had.
+- A loose window no longer hides under the bar.
 - With the middle button, the front of a piece goes where the mouse goes, and not the other way.
 - The first light of a painted room that had none can be added.
 
 ### Added
 
+- Working tables: Scene, Drawing, Light, Story, Try and Everything, each with its panels, its menus and how it was left; and the rooms of the game beside them, with a picture of each (`table.*`, `Alt+1` to `Alt+6`).
+- The drawing table: what is in the room, in big, over it or without it, with its frames below. New sprites that begin empty (`draw.new`, `Piece.paper`), and empty frames.
 - Help (`F1`), and any order, room or panel by its name (`Ctrl+K`), in the editor and in the sprite lab. The room is changed from the bar. `/panels`: `HelpPanel`, `Palette` and `helpCommands`.
 - The middle button turns what is under it also in the view in three dimensions and models in any room, and the room itself from any of its views. With Shift, it leans or moves.
 - A corner to change the size of a piece or a model, and «Make it smaller further away».

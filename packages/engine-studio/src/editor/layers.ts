@@ -16,7 +16,7 @@ export const LAYER_FIELDS: Readonly<Record<LayerKind, readonly LayerField[]>> = 
   overlays: RECT,
   lights: [{ key: "color", label: "Color", kind: "colour" }, n("intensity", "Intensidad", 0, 4, 0.01), n("radius", "Alcance", 0.1, 60, 0.1), n("hardness", "Dureza", 0.1, 4, 0.05), n("position/0", "A los lados", -30, 30, 0.1), n("position/1", "Altura", -12, 30, 0.1), n("position/2", "Hacia ti", -30, 40, 0.1)],
 };
-/** What it is worth without being written. */
+/** What it is worth without being written. A plane is lit unless it says so; a sprite, only if it says so. */
 const UNSAID: Record<string, unknown> = { receivesLight: true, castShadow: false, focus: 0, hardness: 1, depth: 0 };
 
 
@@ -35,7 +35,7 @@ export function layersOf(written: ContentTree, edits: Edits, room: string): Laye
   const now = applied(written, Object.fromEntries(Object.entries(edits).filter(([path]) => !path.endsWith(`/${HIDDEN}`)))), scene = now.scenes[room]; if (!scene) return [];
   return KINDS.flatMap((kind) => listOf(scene, kind).map((entry): LayerView => {
     const path = layerPath(room, kind, entry.id);
-    return { kind, id: entry.id, path, hidden: edits[`${path}/${HIDDEN}`] === true, changed: Object.keys(edits).some((one) => one.startsWith(`${path}/`)), conditional: entry.when !== undefined, ...imagesOf(kind, entry), values: Object.fromEntries(LAYER_FIELDS[kind].map(({ key }) => [key, readAt(entry, key) ?? (key.startsWith("rect/") ? [0, 0, 1, 1][Number(key.slice(5))] : UNSAID[key]) ?? null])) };
+    return { kind, id: entry.id, path, hidden: edits[`${path}/${HIDDEN}`] === true, changed: Object.keys(edits).some((one) => one.startsWith(`${path}/`)), conditional: entry.when !== undefined, ...imagesOf(kind, entry), values: Object.fromEntries(LAYER_FIELDS[kind].map(({ key }) => [key, readAt(entry, key) ?? (key.startsWith("rect/") ? [0, 0, 1, 1][Number(key.slice(5))] : kind === "sprites" && key === "receivesLight" ? false : UNSAID[key]) ?? null])) };
   }));
 }
 /** What has to be written to change a field. That of a rectangle that was not written takes it whole. */

@@ -39,6 +39,8 @@ export interface Piece {
   locked: boolean;
   /** The lights of the room light it as they are at each moment, instead of the light it is drawn with. */
   lit?: boolean;
+  /** It was in the game without normals: the light finds it flat, as it did, until somebody paints which way it looks. */
+  flat?: true;
   /** Its palette is that of its room. Any other palette takes it away. */
   roomColours?: true;
   /** What is painted by hand over its drawing, in layers from back to front (`paint/layers.ts`). */
@@ -47,6 +49,8 @@ export interface Piece {
   timeline?: Timeline;
   /** The name of its group, in its room. */
   group?: string;
+  /** It began empty: how big its paper is, in pixels. Its foot is in the middle of its lower edge. */
+  paper?: readonly [width: number, height: number];
 }
 /** A drawing already made: its picture (and its normals, if it is `lit`), what part of the canvas it takes and where its foot was. */
 export interface Drawn { url: string; normal?: string; /** For how many frames it is seen, if it is not one. */ hold?: number; box: Rect; foot: { x: number; y: number } }
@@ -64,6 +68,10 @@ export interface Drawer {
   look?(piece: Piece, fresh?: boolean): Look | null;
   /** One frame, layer by layer, with what is painted on it. */
   inspect?(piece: Piece, index: number): Inspected | null;
+  /** A picture of that size with nothing in it. */
+  blank?(width: number, height: number, name: string): Promise<File>;
+  /** While it is on the table, all of its paper is seen by `inspect`, and not only what is drawn; `null`, none is. */
+  wide?(id: string | null): void;
   /** It, as a file of Aseprite. */
   aseprite?(piece: Piece): Exported | null;
   /** The colours that best tell it, from dark to light. */
@@ -167,7 +175,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     for (const piece of state.pieces) {
       const frames = drawn.get(piece.id); if (piece.scene !== id || piece.hidden || !frames?.length) continue;
       const frame = frames[beatAfter(frames.map(({ hold = 1 }) => hold), Math.floor(((time - started) / 1000) * piece.settings.fps))]!;
-      poses[NAME + piece.id] = { image: frame.url, ...(frame.normal ? { normal: frame.normal, receivesLight: true, castShadow: true, rimLight: rimOf(piece, frame.box.height) } : {}), rect: rectAt(gridOf(scene), [piece.x, piece.y], frame.foot, frame.box), baseZ: authoringOf(scene).floorZ(piece.depthRow ?? piece.y) }; seen.add(NAME + piece.id);
+      poses[NAME + piece.id] = { image: frame.url, ...(piece.lit ? { receivesLight: true } : {}), ...(frame.normal ? { normal: frame.normal, castShadow: true, rimLight: rimOf(piece, frame.box.height) } : {}), rect: rectAt(gridOf(scene), [piece.x, piece.y], frame.foot, frame.box), baseZ: authoringOf(scene).floorZ(piece.depthRow ?? piece.y) }; seen.add(NAME + piece.id);
     }
     for (const gone of posed) if (!seen.has(gone)) poses[gone] = undefined;
     posed.clear(); seen.forEach((name) => posed.add(name));
@@ -181,13 +189,13 @@ export function createStage(host: StageHost, drawer: Drawer) {
     const turn = (turns.get(id) ?? 0) + 1; turns.set(id, turn); set({ busy: [...new Set([...state.busy, id])] });
     try {
       const frames = await drawer.draw(piece, rough); if (turns.get(id) !== turn || !find(id)) return done(piece);
-      drawn.set(id, frames); place(); return frames.length ? done(find(id)!) : failed("nothing-drawn", `"${id}" has nothing to be seen with these settings.`, "Its background may have been taken away whole: try `cutout: false`.");
+      drawn.set(id, frames); place(); return frames.length || piece.paper ? done(find(id)!) : failed("nothing-drawn", `"${id}" has nothing to be seen with these settings.`, "Its background may have been taken away whole: try `cutout: false`.");
     } catch (error) { return failed("cannot-draw", error instanceof Error ? error.message : String(error)); }
     finally { if (turns.get(id) === turn) set({ busy: state.busy.filter((one) => one !== id) }); }
   }
 
   /** What makes the drawing itself another one, and not only its place. */
-  const redraws = (before: Piece, after: Piece) => before.height !== after.height || before.angle !== after.angle || before.settings !== after.settings || Boolean(before.lit) !== Boolean(after.lit) || before.paint !== after.paint || before.timeline !== after.timeline;
+  const redraws = (before: Piece, after: Piece) => before.height !== after.height || before.angle !== after.angle || before.settings !== after.settings || Boolean(before.lit) !== Boolean(after.lit) || before.paint !== after.paint || before.timeline !== after.timeline || before.paper !== after.paper;
   /** What is drawn on it: other layers. */
   function wear(piece: Piece, layers: Layers | undefined, stroke: string): Promise<Result<Piece>> { const { paint: _, ...rest } = piece; if (stroke && last.what === stroke) last.at = Date.now(); put([layers?.length ? { ...rest, paint: layers } : rest], remember(stroke)); return draw(piece.id); }
   /** The frames of an animation that says how long each one lasts. */
@@ -216,8 +224,10 @@ export function createStage(host: StageHost, drawer: Drawer) {
     const { id } = before; if (before.locked && rest.locked !== false) return failed("locked", `"${id}" is locked.`, "Unlock it with `locked: false`.");
     for (const key of ["x", "y", "height", "angle"] as const) if (rest[key] !== undefined && !Number.isFinite(rest[key])) return failed("bad-value", `\`${key}\` has to be a number, and it is ${String(rest[key])}.`);
     if (rest.height !== undefined && rest.height < 2) return failed("bad-value", "A piece cannot measure less than 2 pixels.");
+    if (before.paper && ((rest.height !== undefined && rest.height !== before.height) || (rest.angle !== undefined && rest.angle !== before.angle))) return failed("painted-size", `"${id}" began empty: it is as big as it is painted, and it does not turn.`, "`draw.paper` changes the size of its paper.");
     const wrong = settings && wrongSettings(settings, DEFAULTS); if (wrong) return wrong;
     let after: Piece = { ...before, ...rest, settings: settings ? { ...before.settings, ...settings } : before.settings }; if ("paint" in rest) { after = { ...after, paint: asLayers(rest.paint) }; if (!after.paint) delete after.paint; }
+    if (after.flat && !before.lit && after.lit) delete after.flat;
     // Whoever changes its colours decides them; `wearRoom` says when they are those of the room.
     if (after.settings.palette !== before.settings.palette || after.settings.customPalette !== before.settings.customPalette) { delete after.roomColours; if (after.settings.palette === "custom" && roomPalettes.has(after.settings.customPalette)) after.roomColours = true; } else if (before.roomColours) after.roomColours = true; else delete after.roomColours;
     // Cut another way, a picture has other animations.
@@ -254,7 +264,7 @@ export function createStage(host: StageHost, drawer: Drawer) {
     getState: () => state,
     subscribe(tell: () => void) { listeners.add(tell); return () => { listeners.delete(tell); }; },
     /** Opens a model or a picture and stands it in the room that is seen, in the middle and at its size if it is not said where. */
-    async open(files: readonly File[], where: { id?: string; url?: string; name?: string; x?: number; y?: number; height?: number; depthRow?: number; /** Exactly as it is, over that rectangle of the room, in its pixels: something that already was in the game. */ over?: Rect; fps?: number } = {}): Promise<Result<Piece>> {
+    async open(files: readonly File[], where: { id?: string; url?: string; name?: string; x?: number; y?: number; height?: number; depthRow?: number; /** Exactly as it is, over that rectangle of the room, in its pixels: something that already was in the game. */ over?: Rect; fps?: number; /** Whether the lights reached it there. */ lit?: boolean } = {}): Promise<Result<Piece>> {
       const { id: scene, scene: room } = host.scene(); if (!scene) return failed("no-scene", "There is no room to put it in.", "Wait until the game has begun.");
       const id = where.id ?? `piece-${++count}`; if (find(id)) return failed("id-taken", `There is already a piece "${id}".`);
       try {
@@ -276,12 +286,22 @@ export function createStage(host: StageHost, drawer: Drawer) {
             piece = { ...piece, x: Math.round(over.x + ((box.x + box.width / 2) / w) * over.width), y: Math.round(over.y + ((box.y + box.height) / h) * over.height), height: Math.max(2, Math.round((box.height / h) * over.height)), settings: { ...piece.settings, palette: "render", outline: "none", islands: 0, orphans: false, relief: 0, rimLight: 0 } };
           }
         }
+        if (where.lit !== undefined) piece = { ...piece, lit: where.lit, ...(where.lit ? { flat: true as const } : {}) };
         if (where.depthRow !== undefined) piece = { ...piece, depthRow: where.depthRow };
         if (colours && piece.settings.palette === "custom") piece = { ...piece, roomColours: true };
         remember(""); sources.set(id, files); put([piece], false, { selected: id, picked: [id], clips: { ...state.clips, [id]: clips } });
         return await draw(id);
       } catch (error) { drawer.close(id); return failed("cannot-open", error instanceof Error ? error.message : String(error)); }
     },
+    /** An empty sprite, to be painted, in the middle of the room that is seen. */
+    async blank({ width, height, name }: { width: number; height: number; name: string }): Promise<Result<Piece>> {
+      if (!drawer.blank) return failed("cannot-draw", "Nobody can draw here."); const made = await stage.open([await drawer.blank(width, height, name)], { name, height }); if (!made.ok && made.error.code !== "nothing-drawn") return made; const one = state.pieces.find(({ id }) => id === state.selected)!;
+      const settings: Settings = { ...one.settings, outline: "none", islands: 0, orphans: false, relief: 0, rimLight: 0, cutout: false }, piece: Piece = { ...one, height, angle: 0, settings, paper: [width, height] }; put([piece], true); return draw(piece.id);
+    },
+    /** Another size for the paper of one that began empty. What is painted outside waits, out of sight. */
+    async resize(id: string, width: number, height: number): Promise<Result<Piece>> { const piece = find(id); if (!piece) return missing(id); if (!piece.paper) return failed("no-paper", `"${id}" did not begin empty: it is as big as what it was opened from.`); remember(""); put([{ ...piece, paper: [width, height] }], false); return draw(id); },
+    /** All of its paper is seen from close, and not only what is drawn; `null`, no more. */
+    wide(id: string | null): void { drawer.wide?.(id); },
     /** Another one like it, beside it. */
     async duplicate(id: string): Promise<Result<Piece>> {
       const made = await stage.duplicateAll([id]); return made.ok ? done(made.value[0]!) : made;
