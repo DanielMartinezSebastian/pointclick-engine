@@ -11,7 +11,7 @@ export interface SignalSettings {
   /** Rows of pixels in the picture. */
   rows: number; light: number; lines: number; dither: boolean; still: boolean;
 }
-export const DEFAULTS: SignalSettings = { stage: "shadow", screen: "window", size: 14, tall: 1, trail: 0.75, life: 5, width: 1, chunk: 1, body: 0.8, contagion: 0.8, rows: 360, light: 1, lines: 0.35, dither: true, still: false };
+export const DEFAULTS: SignalSettings = { stage: "shadow", screen: "window", size: 14, tall: 1, trail: 0.9, life: 9, width: 1.6, chunk: 1, body: 0.8, contagion: 0.8, rows: 360, light: 1, lines: 0.35, dither: true, still: false };
 
 /** How much of the glitch is left at each stage of her memory. */
 export const LEFT: Record<Stage, number> = { shadow: 1, memory: 0.4, vera: 0 };

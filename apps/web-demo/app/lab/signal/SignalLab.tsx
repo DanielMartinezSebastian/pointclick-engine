@@ -13,7 +13,7 @@ const times = (n: number) => `× ${n.toFixed(2)}`, part = (n: number) => `${Math
 const GROUPS: { title: string; controls: [Amount, string, number, number, number, (n: number) => string][] }[] = [
   { title: "Tamaño", controls: [["size", "Vera en la pantalla", ...SIZE, 0.5, (n) => `${n.toFixed(1)} %`], ["tall", "Vera frente a la sala", 0.6, 1.6, 0.05, times]] },
   { title: "Estela", controls: [["trail", "Fuerza", 0, 1.5, 0.05, part], ["life", "Cuánto dura", 1, 12, 0.5, (n) => `${n} s`], ["width", "Ancho", 0.4, 3, 0.1, times], ["chunk", "Grosor de los trozos", 0.3, 2.5, 0.05, times]] },
-  { title: "Interferencia", controls: [["body", "En ella", 0, 1.2, 0.05, part], ["contagion", "En mostrador y televisor", 0, 1.5, 0.05, part]] },
+  { title: "Interferencia", controls: [["body", "En su espalda", 0, 1.2, 0.05, part], ["contagion", "En mostrador y televisor", 0, 1.5, 0.05, part]] },
   { title: "Imagen", controls: [["rows", "Filas de píxeles", 180, 720, 30, String], ["light", "Luz", 0.3, 3, 0.05, times], ["lines", "Contornos en lo oscuro", 0, 1.5, 0.05, part]] },
 ];
 

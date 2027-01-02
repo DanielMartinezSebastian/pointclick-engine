@@ -18,9 +18,13 @@ uniform sampler2D uRoom, uRoomDepth, uHer, uHerDepth;
 uniform mat4 uToClip, uToWorld;
 uniform vec2 uCells, uOrigin;
 uniform vec4 uMarks[${MARKS}]; uniform int uCount;
+/** Each mark as it is seen: where its foot is and how big a unit is there, in cells, and its depth. */
+uniform vec4 uSeen[${MARKS}];
 uniform vec4 uNear[${THINGS}]; uniform vec3 uFar[${THINGS}]; uniform int uThings;
 /** Her feet and her height, in cells; and how much of her is a stain. */
 uniform vec3 uBody; uniform float uUnrest, uStage;
+/** Which side is behind her, -1 or 1, and less when she stands. */
+uniform float uBack;
 uniform float uTime, uWidth, uChunk, uForce, uLight, uLines; uniform bool uDither, uStill;
 ${ORDERED_DITHER}
 float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
@@ -32,7 +36,7 @@ float turnOf(float id) { return uStill ? 0.0 : floor(uTime / mix(0.22, 0.75, has
 /** How out of order a point of the room is. */
 float unrest(vec3 p) {
   float found = 0.0, low = 1.0 - smoothstep(0.6, 3.4, p.y);
-  if (low > 0.0) for (int i = 0; i < uCount; i++) { vec4 m = uMarks[i]; float wide = uWidth * mix(0.55, 1.5, m.w); found = max(found, m.z * (1.0 - smoothstep(wide * 0.45, wide, distance(p.xz, m.xy)))); }
+  if (low > 0.0) for (int i = 0; i < uCount; i++) { vec4 m = uMarks[i]; float wide = uWidth * mix(0.6, 1.45, m.w); found = max(found, m.z * (1.0 - smoothstep(wide * 0.45, wide, distance(p.xz, m.xy)))); }
   found *= low;
   for (int i = 0; i < uThings; i++) { vec3 a = uNear[i].xyz, b = uFar[i]; if (all(greaterThan(p, a)) && all(lessThan(p, b))) found = max(found, uNear[i].w); }
   return found;
@@ -57,8 +61,8 @@ void main() {
     vec2 middle = vec2((column + 0.5) * wide - shift, (row + 0.5) * grain.y);
     vec3 centre = isFloor ? vec3(middle.x, 0.0, middle.y) : aside ? vec3(place.x, middle.y, middle.x) : vec3(middle.x, middle.y, place.z);
     float wrong = unrest(centre) * uForce; if (wrong <= 0.0) continue;
-    float who = hash(vec3(row, column, id)), turn = turnOf(who * 50.0), luck = hash(vec3(row + turn * 3.0, column - turn, id + 4.0));
-    if (luck > wrong * (k == 0 ? 0.62 : k == 1 ? 0.6 : 0.5)) continue;
+    float who = hash(vec3(row, column, id)), turn = who > 0.72 ? turnOf(who * 50.0) : 0.0, luck = hash(vec3(row, column, id + 4.0));
+    if (luck > wrong * (k == 0 ? 0.8 : k == 1 ? 0.66 : 0.4)) continue;
     float way = hash(vec3(column, row, id + turn)) * 2.0 - 1.0;
     from += along * sign(way) * mix(0.25, 0.9, abs(way)) * wide;
     vec2 inside = vec2(fract((at.x + shift) / wide), fract(at.y / grain.y));
@@ -70,22 +74,37 @@ void main() {
   float reach = distance(place, right) + distance(place, above), flatness = reach / max(0.001, length(place - placeOf(uv, 0.0)) * 0.012);
   float line = !isFloor || reach > 1.2 ? uLines * smoothstep(2.0, 7.0, flatness) : 0.0;
 
-  // She: cut in strips of several sizes, each one on its own.
-  vec2 there = cell + 0.5; float height = (there.y - uBody.y) / uBody.z;
-  if (uUnrest > 0.0 && height > -0.1 && height < 1.15) for (int k = 0; k < 3; k++) {
-    float strips = min(k == 0 ? 5.0 : k == 1 ? 11.0 : 24.0, uBody.z / 3.0), t = (there.y - uBody.y) / uBody.z, row = floor(t * strips + 0.6 * sin(t * 9.0 + float(k) * 2.0)), id = float(k) * 29.0 + 101.0, turn = turnOf(row + id);
-    if (hash(vec3(row, turn, id)) > uUnrest * (k == 0 ? 0.6 : k == 1 ? 0.5 : 0.28)) continue;
-    float push = hash(vec3(turn, row, id + 1.0)) * 2.0 - 1.0, side = (hash(vec3(row, id, turn)) - 0.5) * 0.3;
-    push = sign(push) * mix(0.05, k == 0 ? 0.17 : k == 1 ? 0.24 : 0.34, abs(push)) * uBody.z * min(1.3, 0.5 + uUnrest);
-    float across = (there.x - push - uBody.x) / uBody.z; if (abs(across - side) < (k == 0 ? 0.3 : k == 1 ? 0.2 : 0.14)) there.x -= push;
+  // What she left in the air, where she went by: each piece stays where it fell, and they go out one by one.
+  for (int i = 0; i < uCount; i++) {
+    vec4 m = uMarks[i], s = uSeen[i]; vec2 away = (cell + 0.5 - s.xy) / s.z; if (abs(away.x) > 1.3 || away.y < 0.0 || away.y > 2.3 || s.w > depth) continue;
+    for (int k = 0; k < 4; k++) {
+      float id = m.w * 91.0 + float(k) * 13.0, turn = 0.0, luck = hash(vec3(id, turn, 6.0)); if (luck > m.z * uForce * 0.62) continue;
+      float high = hash(vec3(turn, id, 7.0)) * 2.05, thick = mix(0.05, 0.24, pow(hash(vec3(id, 8.0, turn)), 2.0)) * uChunk, wide = mix(0.15, 0.75, hash(vec3(id, turn, 9.0))) * uChunk, off = (hash(vec3(turn, 10.0, id)) - 0.5) * 0.9;
+      if (abs(away.x - off) > wide * 0.5 || away.y < high || away.y > high + max(thick, 2.0 / s.z)) continue;
+      float tone = hash(vec3(id, turn, 11.0)); vec2 there = (cell + 0.5 + vec2((tone - 0.5) * 3.0 * s.z, 0.0)) / uCells;
+      value = tone < 0.45 ? 0.0 : tone < 0.8 ? bright(texture2D(uRoom, clamp(there, 0.001, 0.999)).rgb) + 0.1 : 0.34;
+    }
   }
-  bool isShe = false; vec2 hers = there / uCells; vec4 her = texture2D(uHer, hers);
-  if (her.a > 0.5 && texture2D(uHerDepth, hers).r <= depth + 0.0002) {
-    vec2 one = 1.0 / uCells; float around = min(min(texture2D(uHer, hers + vec2(one.x, 0.0)).a, texture2D(uHer, hers - vec2(one.x, 0.0)).a), texture2D(uHer, hers + vec2(0.0, one.y)).a);
-    float t = (there.y - uBody.y) / uBody.z, across = (there.x - uBody.x) / uBody.z, strip = floor(t * 15.0);
-    bool rim = around < 0.5, seen = uStage > 1.5 || (uStage > 0.5 && across + (hash(vec3(strip, 5.0, 2.0)) - 0.5) * 0.14 > 0.0);
-    isShe = true; value = seen ? bright(her.rgb) : 0.0;
-    if (rim && (uStage > 1.5 || hash(vec3(strip, turnOf(strip), 8.0)) > 0.18)) value = max(value, uStage > 1.5 ? 0.3 : 0.62);
+
+  // She is whole. Only the edge of her back comes undone, where it touches what she leaves: nothing that has come off goes after her.
+  vec2 spot = cell + 0.5, one = 1.0 / uCells; float tall = uBody.z, t = (spot.y - uBody.y) / tall, across = (spot.x - uBody.x) / tall, back = sign(uBack), pull = abs(uBack) * uUnrest; bool isShe = false;
+  if (t > -0.05 && t < 1.08 && abs(across) < 2.2) {
+    vec4 her = texture2D(uHer, spot / uCells); bool there = her.a > 0.5 && texture2D(uHerDepth, spot / uCells).r <= depth + 0.0002, torn = false; float tatter = -1.0;
+    for (int k = 0; k < 2; k++) {
+      float strips = min(k == 0 ? 7.0 : 12.0, tall / 2.5), row = floor(t * strips + 0.5 * sin(t * 8.0 + float(k) * 2.0)), id = float(k) * 29.0 + 101.0, turn = turnOf(row + id), luck = hash(vec3(row, turn, id));
+      if (luck > pull * (k == 0 ? 0.55 : 0.45)) continue;
+      float far = mix(0.03, k == 0 ? 0.1 : 0.15, hash(vec3(turn, row, id + 1.0)));
+      vec2 source = vec2(spot.x - back * far * tall, spot.y); float from = (source.x - uBody.x) / tall * back;
+      if (from > mix(-0.12, 0.04, hash(vec3(id, row, turn))) && texture2D(uHer, source / uCells).a > 0.5 && texture2D(uHerDepth, source / uCells).r <= depth + 0.0002) tatter = hash(vec3(row, id, turn + 5.0));
+      // The edge of her back, where that one came from.
+      if (there && texture2D(uHer, (spot + vec2(back * tall * mix(0.03, 0.09, luck / max(0.01, pull)), 0.0)) / uCells).a < 0.5) torn = true;
+    }
+    if (there && !torn) {
+      float around = min(min(texture2D(uHer, (spot + vec2(1.0, 0.0)) * one).a, texture2D(uHer, (spot - vec2(1.0, 0.0)) * one).a), texture2D(uHer, (spot + vec2(0.0, 1.0)) * one).a), strip = floor(t * 15.0);
+      bool rim = around < 0.5, seen = uStage > 1.5 || (uStage > 0.5 && across + (hash(vec3(strip, 5.0, 2.0)) - 0.5) * 0.14 > 0.0);
+      isShe = true; value = seen ? bright(her.rgb) : 0.0;
+      if (rim && (uStage > 1.5 || hash(vec3(strip, 4.0, 8.0)) > 0.12)) value = max(value, uStage > 1.5 ? 0.3 : 0.62);
+    } else if (tatter >= 0.0) { isShe = true; value = tatter < 0.68 ? 0.0 : tatter < 0.88 ? 0.16 : 0.5; }
   }
 
   // What is hardly lit is black, whole: only from there on does the pattern begin.

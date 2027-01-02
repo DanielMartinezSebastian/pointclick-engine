@@ -34,9 +34,9 @@ try {
   await page.getByRole("button", { name: "Efectos", exact: true }).click();
   await expect(cards).toHaveCount(3);
   await page.getByRole("button", { name: "Todos", exact: true }).click();
-  await expect(cards).toHaveCount(17);
+  await expect(cards).toHaveCount(18);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole("link", { name: /Explorar los 17 labs/ }).click();
+  await page.getByRole("link", { name: /Explorar los 18 labs/ }).click();
   await expect(page.getByRole("heading", { name: "Todos los bancos de pruebas" })).toBeInViewport();
   await expect.poll(() => page.getByRole("main").evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
   await cards.last().scrollIntoViewIfNeeded();
