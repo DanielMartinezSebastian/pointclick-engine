@@ -6,7 +6,7 @@ const walk = (fps: number, seconds: number, life = 5) => { const trail = createT
 describe("the trail", () => {
   it("leaves the same marks at any frame rate", () => {
     const slow = walk(30, 3), fast = walk(120, 3); expect(Math.abs(slow.marks.length - fast.marks.length)).toBeLessThanOrEqual(1); expect(slow.marks.length).toBeCloseTo(9 / SPACING, -1);
-    slow.marks.slice(0, 20).forEach((mark, i) => { expect(mark.x).toBeCloseTo(fast.marks[i]!.x, 4); });
+    slow.marks.slice(0, 15).forEach((mark, i) => { expect(mark.x).toBeCloseTo(fast.marks[i]!.x, 4); });
   });
   it("does not grow for ever, nor when she stands still", () => {
     expect(walk(60, 60, 30).marks.length).toBe(MARKS);

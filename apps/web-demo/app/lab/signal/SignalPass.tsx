@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Color, DepthTexture, FloatType, HalfFloatType, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget, type Light, type Material, type Object3D, type PerspectiveCamera as Camera } from "three";
+import { Color, DepthTexture, FloatType, HalfFloatType, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget, type Light, type SpotLight, type Material, type Object3D, type PerspectiveCamera as Camera } from "three";
 import { PICTURE, RECEPTORS } from "../../../lab-content/signal/scene";
 import { LEFT, type SignalSettings } from "./settings";
 import { COMPOSE, ENLARGE, THINGS, VERTEX } from "./shader";
@@ -12,6 +12,8 @@ import { inPicture, keepInside, seenOf } from "./view";
 /** She is painted on her own, and has a light that the room does not see. */
 export const HER_LAYER = 1;
 const HEIGHT = 2, STAGES = { shadow: 0, memory: 1, vera: 2 } as const;
+/** The only lamp with shadows is far outside. Counting depth from near it, hers would begin a metre away from her feet. */
+const NEAR = 14;
 /** What still comes off her when she stands. */
 const AT_REST = 0.12;
 /** Seconds that the view stays where it was dragged to, and how much she walks before it goes with her. */
@@ -69,7 +71,7 @@ export function SignalPass({ settingsRef, viewRef }: { settingsRef: RefObject<Si
     const visible = (on: boolean) => { for (const each of own.materials) { each.colorWrite = on; each.depthWrite = on; } };
     // Her shadow stays in the room, though she is not painted there.
     gl.setClearColor(0x000000, 0); visible(false); gl.setRenderTarget(made.room); gl.clear(); gl.render(scene, now);
-    visible(true); scene.traverse((node) => { if ((node as Light).isLight) node.layers.enable(HER_LAYER); }); now.layers.set(HER_LAYER); gl.shadowMap.autoUpdate = false; gl.setRenderTarget(made.her); gl.clear(); gl.render(scene, now); now.layers.set(0); gl.shadowMap.autoUpdate = shown.auto;
+    visible(true); scene.traverse((node) => { if (!(node as Light).isLight) return; node.layers.enable(HER_LAYER); const { shadow, castShadow } = node as SpotLight; if (castShadow && shadow && shadow.camera.near !== NEAR) { shadow.camera.near = NEAR; shadow.bias = -0.00015; shadow.mapSize.set(2048, 2048); shadow.map?.dispose(); shadow.map = null; shadow.camera.updateProjectionMatrix(); } }); now.layers.set(HER_LAYER); gl.shadowMap.autoUpdate = false; gl.setRenderTarget(made.her); gl.clear(); gl.render(scene, now); now.layers.set(0); gl.shadowMap.autoUpdate = shown.auto;
 
     const tall = (HEIGHT * set.tall * near) / cell;
     (u.uToClip!.value as Matrix4).multiplyMatrices(now.projectionMatrix, now.matrixWorldInverse); (u.uToWorld!.value as Matrix4).copy(u.uToClip!.value as Matrix4).invert(); (u.uCells!.value as Vector2).set(...cells); (u.uOrigin!.value as Vector2).set(left, -top - cells[1]);

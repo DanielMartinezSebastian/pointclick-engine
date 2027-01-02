@@ -25,7 +25,7 @@ const MODELS: SceneModel[] = [
 
 export const VESTIBULE: GameSceneConfig = {
   id: "lab-signal", label: "Vestíbulo", background: "", playerSpawn: [-3.5, 0.95, 0],
-  ground: { minX: -16, maxX: 16, minZ: -13.5, maxZ: 8, y: -0.2, walkSpeed: [2.8, 2.8], walkable: { outline: [[-15.5, -13], [15.5, -13], [15.5, 7], [-15.5, 7]], clearance: [0.5, 0.5] } },
+  ground: { minX: -16, maxX: 16, minZ: -13.5, maxZ: 8, y: -0.2, walkSpeed: [2.1, 2.1], runSpeed: [6.2, 6.2], walkable: { outline: [[-15.5, -13], [15.5, -13], [15.5, 7], [-15.5, 7]], clearance: [0.5, 0.5] } },
   walls: [], interactions: [], hotspots: [], models: MODELS, depthScale: { far: { z: -14, height: 2 }, near: { z: 20, height: 2 } }, camera: { view: { position: [0, PICTURE.eye, PICTURE.distance], target: [0, PICTURE.eye, 0] } },
   lighting: {
     ambient: { color: "#ffffff", intensity: 0.02 },
@@ -39,4 +39,4 @@ export const VESTIBULE: GameSceneConfig = {
   },
 };
 
-export const VERA: GameCharacter = { id: "vera", src: "/assets/lab/signal/vera.glb", lead: true, clips: { idle: "idle", walk: "walk", talk: "talk" }, pace: 0.85 };
+export const VERA: GameCharacter = { id: "vera", src: "/assets/lab/signal/vera.glb", lead: true, clips: { idle: "idle", walk: "walk", run: "run", talk: "talk" }, pace: 0.61, runPace: 3.68 };
