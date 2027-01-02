@@ -2,6 +2,7 @@ import { useRef, useState, type RefObject } from "react";
 import { useEffect } from "../game";
 
 import { buttonFor, isSecondaryNow, touchGestureButton, TOUCH_BUTTONS_DEFAULTS, type MouseButton, type TouchButtonsConfig } from "./touchButtons";
+import { createGlide } from "./glide";
 import { aimAtScene, type TouchAim } from "./touchAim";
 
 /** Touch under way, to paint its mark (the ring of the long press). Client coordinates. */
@@ -41,6 +42,8 @@ interface Gesture {
   hover: boolean;
   /** Last point of the finger (for the deltas of the drag). */
   last: [number, number];
+  /** It landed on a view that was still going: it has stopped it, and that is all it does unless it drags. */
+  caught: boolean;
   /** The click has already been sent (the right one, by a long press or a second finger). */
   fired: boolean;
   /** With the mouse: the click waits for the release, in case it is a drag. */
@@ -67,9 +70,14 @@ export function useTouchMouseButtons(
     enabled?: boolean;
     /**
      * Dragging with one finger (beyond `slopPx`): how far it has moved in screen px since the previous event. It is for moving the view. `end` comes
-     * on release.
+     * on release. If it was let go of in motion, the view goes on by itself and slows down (`glide`).
      */
-    onDrag?: (dx: number, dy: number, phase: "start" | "move" | "end") => void;
+    onDrag?: (dx: number, dy: number, phase: "start" | "move" | "end" | "glide") => void;
+    /**
+     * Momentum: how far it goes on depends on how fast the gesture was, several in a row add up, and touching stops it. On by default, except for whoever
+     * has asked their device for less motion.
+     */
+    glide?: boolean;
     /**
      * Magnifier mode: a tap only points, like the mouse without pressing: it sends `pointermove` where it was touched (the game shows the name of
      * what is underneath) and never a click. Dragging still moves the view (`onDrag`), to explore.
@@ -89,9 +97,11 @@ export function useTouchMouseButtons(
     aim?: TouchAim;
   } = {},
 ): TouchMouseButtons {
-  const { enabled = true, onDrag, onPinch, hover = false, mouse: mouseDrag = false, aim = aimAtScene, ...partial } = options;
+  const { enabled = true, onDrag, onPinch, glide: glides = true, hover = false, mouse: mouseDrag = false, aim = aimAtScene, ...partial } = options;
   const aimRef = useRef(aim);
   aimRef.current = aim;
+  const glidesRef = useRef(glides);
+  glidesRef.current = glides;
   const onPinchRef = useRef(onPinch);
   onPinchRef.current = onPinch;
   const hoverRef = useRef(hover);
@@ -109,6 +119,22 @@ export function useTouchMouseButtons(
   useEffect(() => {
     if (!enabled) return;
     let gesture: Gesture | null = null;
+    const glide = createGlide();
+    let gliding = 0;
+    const letGo = () => {
+      const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!glide.released(performance.now()) || !glidesRef.current || still) { glide.stop(); return; }
+      let last = performance.now();
+      const on = (now: number) => {
+        const moved = glide.step(Math.min(50, Math.max(0, now - last))); last = now;
+        if (!moved) return;
+        onDragRef.current?.(moved[0], moved[1], "glide");
+        gliding = requestAnimationFrame(on);
+      };
+      gliding = requestAnimationFrame(on);
+    };
+    /** Whether it was going: the finger that lands stops it. */
+    const catchIt = () => { cancelAnimationFrame(gliding); return glide.caught(); };
     /** End of the last gesture: the real `click` that follows must not reach the game. */
     let lastTouchEnd = -Infinity;
     /** The real `click` that follows a mouse gesture: the game has already had its own (or it was a drag). */
@@ -180,7 +206,7 @@ export function useTouchMouseButtons(
         if (!gesture.fired && isSecondaryNow(gestureOf(gesture), config.current)) fire(gesture, buttonFor(true, swap));
         return;
       }
-      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, hover: hoverRef.current, last: [e.clientX, e.clientY], mouse: isMouse, second: null };
+      const g: Gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target!, startedAt: performance.now(), moved: 0, fingers: 1, timer: null, fired: false, hover: hoverRef.current, last: [e.clientX, e.clientY], mouse: isMouse, second: null, caught: catchIt() };
       if (isMouse) { gesture = g; return; }
       if (g.hover) {
         // Magnifier: no long press; on release it points (or, if it was dragged, it only moved the view).
@@ -191,7 +217,7 @@ export function useTouchMouseButtons(
       g.timer = setTimeout(() => {
         g.timer = null;
         // The time is up: it is not measured again, as a rounded clock (Safari) could say a thousandth less and nothing would happen.
-        if (gesture === g && !g.fired && isSecondaryNow({ ...gestureOf(g), heldMs: longPressMs }, config.current)) fire(g, buttonFor(true, swap));
+        if (gesture === g && !g.fired && !g.caught && isSecondaryNow({ ...gestureOf(g), heldMs: longPressMs }, config.current)) fire(g, buttonFor(true, swap));
       }, longPressMs);
       gesture = g;
       setPress({ x: g.x, y: g.y, startedAt: g.startedAt, longPressMs });
@@ -223,6 +249,7 @@ export function useTouchMouseButtons(
       // A drag: the first time, everything since it landed; afterwards, since the previous event.
       if (g.moved > slop(g) && !g.fired && g.fingers === 1) {
         const [lx, ly] = wasDragging ? g.last : [g.x, g.y];
+        glide.moved(e.clientX - lx, e.clientY - ly, performance.now());
         onDragRef.current?.(e.clientX - lx, e.clientY - ly, wasDragging ? "move" : "start");
       }
       g.last = [e.clientX, e.clientY];
@@ -242,8 +269,8 @@ export function useTouchMouseButtons(
       if (g.mouse) skipClick = true; else lastTouchEnd = performance.now();
       if (g.timer) clearTimeout(g.timer);
       setPress(null);
-      if (g.moved > slop(g) && !g.fired && g.fingers === 1) onDragRef.current?.(0, 0, "end");
-      if (g.fired || e.type === "pointercancel") return;
+      if (g.moved > slop(g) && !g.fired && g.fingers === 1) { onDragRef.current?.(0, 0, "end"); if (e.type !== "pointercancel") letGo(); } else glide.stop();
+      if (g.fired || e.type === "pointercancel" || (g.caught && g.moved <= slop(g))) return;
       if (g.mouse) { if (g.moved <= slop(g)) fire(g, buttonFor(false, swap)); return; }
       if (g.hover) {
         if (g.moved <= config.current.slopPx) point(g, g.x, g.y);
@@ -277,6 +304,7 @@ export function useTouchMouseButtons(
     window.addEventListener("pointercancel", onUp, opts);
     for (const type of ["click", "contextmenu", "mousedown", "mouseup", "mousemove"]) window.addEventListener(type, onCompat, opts);
     return () => {
+      cancelAnimationFrame(gliding);
       if (gesture?.timer) clearTimeout(gesture.timer);
       window.removeEventListener("pointerdown", onDown, opts);
       window.removeEventListener("pointermove", onMove, opts);

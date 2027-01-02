@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Pausing, and the pictures of saved games, kept neither the effects of the camera nor a game that paints its own way: they are painted as in any other frame.
 - `GameScene.models` are seen in a painted room: they take their turn among its planes by the line of the floor where they are, as the characters do.
 - What has volume in a scene casts its shadow also after the viewport is drawn again.
 - The thumbnail of a saved game is seen through the camera of now, also if its scene brought another one.
@@ -37,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Momentum when the view is dragged, in `usePixelStage` and `useTouchMouseButtons`: it goes on as fast as the finger went and slows down, several flicks in a row add up, and a touch stops it. `glide: false` turns it off; it is off for whoever asks for less motion. `onDrag` is told with the phase `"glide"`.
 - Who is played runs with Shift held, or to where the floor is clicked or tapped twice, on a floor with `ground.runSpeed`. `CharacterModelProps.running`.
 - The characters of the content are drawn: they look where they go, their steps keep up with them, and in a painted room they take their turn among the planes and have a shadow on its floor.
 - `CharacterDefinition.modelFiles`: what its model opens, to be loaded with the scene.
