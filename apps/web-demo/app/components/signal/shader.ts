@@ -21,6 +21,8 @@ uniform vec4 uMarks[${MARKS}]; uniform int uCount;
 /** Each mark as it is seen: where its foot is and how big a unit is there, in cells, and its depth. */
 uniform vec4 uSeen[${MARKS}];
 uniform vec4 uNear[${THINGS}]; uniform vec3 uFar[${THINGS}]; uniform int uThings;
+/** The clues: whole, whatever happens. */
+uniform vec3 uSafeFrom[${THINGS}], uSafeTo[${THINGS}]; uniform int uSafe;
 /** Her feet and her height, in cells; and how much of her is a stain. */
 uniform vec3 uBody; uniform float uUnrest, uStage;
 /** Which side is behind her, -1 or 1, and less when she stands. */
@@ -35,6 +37,7 @@ float turnOf(float id) { return uStill ? 0.0 : floor(uTime / mix(0.22, 0.75, has
 
 /** How out of order a point of the room is. */
 float unrest(vec3 p) {
+  for (int i = 0; i < uSafe; i++) if (all(greaterThan(p, uSafeFrom[i])) && all(lessThan(p, uSafeTo[i]))) return 0.0;
   float found = 0.0, low = 1.0 - smoothstep(0.6, 3.4, p.y);
   if (low > 0.0) for (int i = 0; i < uCount; i++) { vec4 m = uMarks[i]; float wide = uWidth * mix(0.6, 1.45, m.w); found = max(found, m.z * (1.0 - smoothstep(wide * 0.45, wide, distance(p.xz, m.xy)))); }
   found *= low;

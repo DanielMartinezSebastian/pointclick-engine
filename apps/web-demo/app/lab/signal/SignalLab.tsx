@@ -2,16 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { DEFAULTS, SCREENS, type Screen, type SignalSettings, type Stage } from "./settings";
-import { createView } from "./SignalPass";
+import { SIZES, type Stage } from "../../components/signal/glitch";
+import { createView } from "../../components/signal/SignalPass";
+import { DEFAULTS, SCREENS, type Screen, type SignalSettings } from "./settings";
 import styles from "./signal.module.css";
 
 const SignalScene = dynamic(() => import("./SignalScene"), { ssr: false });
-const STAGES: Record<Stage, string> = { shadow: "Sombra", memory: "Recuerdo", vera: "Vera" }, SIZE = [5, 45] as const;
+const STAGES: Record<Stage, string> = { shadow: "Sombra", memory: "Recuerdo", vera: "Vera" };
 type Amount = { [K in keyof SignalSettings]: SignalSettings[K] extends number ? K : never }[keyof SignalSettings];
 const times = (n: number) => `× ${n.toFixed(2)}`, part = (n: number) => `${Math.round(n * 100)} %`;
 const GROUPS: { title: string; controls: [Amount, string, number, number, number, (n: number) => string][] }[] = [
-  { title: "Tamaño", controls: [["size", "Vera en la pantalla", ...SIZE, 0.5, (n) => `${n.toFixed(1)} %`], ["tall", "Vera frente a la sala", 0.6, 1.6, 0.05, times]] },
+  { title: "Tamaño", controls: [["size", "Vera en la pantalla", ...SIZES, 0.5, (n) => `${n.toFixed(1)} %`], ["tall", "Vera frente a la sala", 0.6, 1.6, 0.05, times]] },
   { title: "Estela", controls: [["trail", "Fuerza", 0, 1.5, 0.05, part], ["life", "Cuánto dura", 1, 12, 0.5, (n) => `${n} s`], ["width", "Ancho", 0.4, 3, 0.1, times], ["chunk", "Grosor de los trozos", 0.3, 2.5, 0.05, times]] },
   { title: "Interferencia", controls: [["body", "En su espalda", 0, 1.2, 0.05, part], ["contagion", "En mostrador y televisor", 0, 1.5, 0.05, part]] },
   { title: "Imagen", controls: [["rows", "Filas de píxeles", 180, 720, 30, String], ["light", "Luz", 0.3, 3, 0.05, times], ["lines", "Contornos en lo oscuro", 0, 1.5, 0.05, part]] },
@@ -24,7 +25,7 @@ export default function SignalLab() {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows, and the page is drawn before
   useEffect(() => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) change({ still: true }); if (matchMedia("(max-width: 800px)").matches) setOpen(false); }, [change]);
   useEffect(() => { const timer = setInterval(() => setSeen(view.current.seen), 300); return () => clearInterval(timer); }, []);
-  const zoom = useCallback((by: number) => setSettings((now) => ({ ...now, size: Math.min(SIZE[1], Math.max(SIZE[0], now.size * by)) })), []);
+  const zoom = useCallback((by: number) => setSettings((now) => ({ ...now, size: Math.min(SIZES[1], Math.max(SIZES[0], now.size * by)) })), []);
   const { size } = SCREENS[settings.screen], frame = size ? ({ "--w": size[0], "--h": size[1] } as CSSProperties) : undefined;
   const copy = async () => { await navigator.clipboard.writeText(JSON.stringify(settings, null, 2)).catch(() => undefined); setCopied(true); setTimeout(() => setCopied(false), 1500); };
   return (

@@ -4,7 +4,6 @@
 .frame { position: relative; width: 100%; height: 100%; }
 /* As big as it fits, with the shape of that screen. */
 .frame[data-sized="true"] { width: min(100cqw - 32px, (100cqh - 96px) * var(--w) / var(--h)); height: auto; aspect-ratio: var(--w) / var(--h); outline: 1px solid #555; }
-.game { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .read { z-index: 3; position: absolute; left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); margin: 0; padding: 4px 8px; background: #090909; color: #aaa; font: 12px/1.4 var(--font-geist-mono), monospace; pointer-events: none; }
 .lab button { min-height: 40px; padding: 6px 12px; border: 1px solid #555; background: #090909; color: inherit; font: inherit; cursor: pointer; }
 .lab button[aria-pressed="true"] { border-color: #ffc857; color: #ffc857; }
