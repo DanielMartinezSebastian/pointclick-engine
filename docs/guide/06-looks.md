@@ -37,6 +37,8 @@ export const robot: GameCharacter = {
 
 `createGameRuntime({ characters: [robot], … })`. `lead` is who is played, `actions` are for `act.animate`, `turn` is how many degrees they have to be turned to look ahead, and `pace` how many times their own height they walk in a second, so that their feet do not slide. The editor works out the last two by itself.
 
+For them to run, give the floor a speed, `ground.runSpeed: [6, 6]`, and the character a clip, `clips.run`, with its own `runPace`. They run while Shift is held, or to where the floor is clicked or tapped twice. Without `runSpeed`, nobody runs.
+
 ## Light
 
 Turn the ambient down first: a candle does nothing at noon.

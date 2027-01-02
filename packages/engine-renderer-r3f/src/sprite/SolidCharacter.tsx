@@ -21,7 +21,7 @@ const STILL = 0.05;
 interface Playing { mixer: AnimationMixer; now: AnimationAction | null; /** What was asked for. */ asked: string | undefined; known: Map<string, AnimationAction> }
 
 /** Somebody of the content: their GLB, with the clip of each moment, looking where they go. */
-function Solid({ id, moving, facing, speaking, action, scale }: CharacterModelProps & { id: string }) {
+function Solid({ id, moving, running = false, facing, speaking, action, scale }: CharacterModelProps & { id: string }) {
   const who = useCharacterStore((s) => s.characters[id]), src = who?.src, painted = useSceneStore((s) => isPainted(s.scene));
   const [model, setModel] = useState<LoadedSceneModel | null>(null), object = useMemo(() => model?.copy() ?? null, [model]), body = useRef<Group>(null), playing = useRef<Playing | null>(null);
   useEffect(() => { if (src === undefined) return; let gone = false; loadSceneModel(src).then((made) => { if (!gone) setModel(made); }, (error: unknown) => console.warn(`[characters] ${src}`, error)); return () => { gone = true; }; }, [src]);
@@ -29,8 +29,8 @@ function Solid({ id, moving, facing, speaking, action, scale }: CharacterModelPr
   useEffect(() => (object && painted ? amongPlanes(object) : undefined), [object, painted]);
   useEffect(() => { if (!object) return; const mixer = new AnimationMixer(object); playing.current = { mixer, now: null, asked: undefined, known: new Map() }; return () => { mixer.stopAllAction(); playing.current = null; }; }, [object]);
 
-  const { clips = {}, actions, turn = 0, pace } = who ?? {}, rest = clips.idle ?? clips.walk, gesture = action !== null ? actions?.[action]?.clip : undefined, walks = !gesture && moving && clips.walk !== undefined;
-  const wanted = gesture ?? (walks ? clips.walk : speaking ? clips.talk ?? rest : rest), asked = gesture ? `once ${gesture}` : wanted;
+  const { clips = {}, actions, turn = 0, pace, runPace } = who ?? {}, rest = clips.idle ?? clips.walk, gesture = action !== null ? actions?.[action]?.clip : undefined, walks = !gesture && moving && clips.walk !== undefined, runs = walks && running && clips.run !== undefined;
+  const wanted = gesture ?? (walks ? (runs ? clips.run : clips.walk) : speaking ? clips.talk ?? rest : rest), asked = gesture ? `once ${gesture}` : wanted;
   const track = useRef({ at: new Vector3(), fresh: true, speed: 0, heading: HEADING[facing] as number, facing }), here = useMemo(() => new Vector3(), []);
   useFrame((_, delta) => {
     const now = body.current, seen = track.current; if (!now || !object || !(delta > 0)) return;
@@ -47,12 +47,12 @@ function Solid({ id, moving, facing, speaking, action, scale }: CharacterModelPr
     const play = playing.current; if (!play || !model) return;
     if (play.asked !== asked) {
       play.asked = asked; let next = wanted === undefined ? null : play.known.get(wanted) ?? null;
-      if (!next && wanted !== undefined) { const found = model.clips.find(({ name }) => name === wanted); if (found) { next = play.mixer.clipAction(wanted === clips.walk ? onTheSpot(found, object) : found); play.known.set(wanted, next); } }
+      if (!next && wanted !== undefined) { const found = model.clips.find(({ name }) => name === wanted); if (found) { next = play.mixer.clipAction(wanted === clips.walk || wanted === clips.run ? onTheSpot(found, object) : found); play.known.set(wanted, next); } }
       if (next) { next.reset().setLoop(gesture ? LoopOnce : LoopRepeat, gesture ? 1 : Infinity); next.clampWhenFinished = true; next.play(); }
       if (next !== play.now) { play.now?.fadeOut(FADE); if (play.now) next?.fadeIn(FADE); play.now = next; }
     }
     // Whoever has nothing to rest with stands as they begin to walk.
-    if (play.now) play.now.timeScale = walks ? walkRate(seen.speed, tall, pace) : !gesture && wanted === clips.walk && clips.idle === undefined ? 0 : 1;
+    if (play.now) play.now.timeScale = walks ? walkRate(seen.speed, tall, runs ? runPace : pace) : !gesture && wanted === clips.walk && clips.idle === undefined ? 0 : 1;
     play.mixer.update(delta);
   });
   return object && model && <group ref={body} name={`character:${id}`} scale={(2 * scale) / (model.size[1] || 1)}><primitive object={object} /></group>;

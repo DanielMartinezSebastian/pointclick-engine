@@ -22,6 +22,8 @@ export interface GameSceneGround {
    * to walk in z. With a camera of your own, the natural thing is the same in both.
    */
   walkSpeed?: GameVec2;
+  /** The same, when they run: with Shift held, or to where the floor is clicked twice. Without it, nobody runs. */
+  runSpeed?: GameVec2;
 }
 
 /** An area of the floor (ADR-0025). Each property is independent; areas can overlap. */

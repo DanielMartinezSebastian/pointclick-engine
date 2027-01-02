@@ -8,6 +8,7 @@ const MOVEMENT_KEYS = new Set([
   "arrowleft", "arrowright", "arrowup", "arrowdown",
   "a", "d", "w", "s",
 ]);
+const RUN_KEY = "shift";
 
 export type KeyboardMovementState = {
   moveLeft: boolean;
@@ -39,6 +40,9 @@ export function useKeyboardMovementInput() {
     };
   }, []);
 
+  /** Shift is held: they run, if the floor lets them. */
+  const isRunHeld = useCallback(() => keysPressedRef.current.has(RUN_KEY), []);
+
   const scope = useGameScope();
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -48,7 +52,7 @@ export function useKeyboardMovementInput() {
       if (MOVEMENT_KEYS.has(key)) {
         event.preventDefault();
         keysPressedRef.current.add(key);
-      }
+      } else if (key === RUN_KEY) keysPressedRef.current.add(key);
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
@@ -56,16 +60,20 @@ export function useKeyboardMovementInput() {
       if (MOVEMENT_KEYS.has(key)) {
         event.preventDefault();
         keysPressedRef.current.delete(key);
-      }
+      } else if (key === RUN_KEY) keysPressedRef.current.delete(key);
     };
+    // Released on another window, nobody tells.
+    const handleBlur = () => keysPressedRef.current.delete(RUN_KEY);
 
     window.addEventListener("keydown", handleKeyDown, { passive: false });
     window.addEventListener("keyup", handleKeyUp, { passive: false });
+    window.addEventListener("blur", handleBlur);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleBlur);
     };
   }, [scope]);
-  return { clearPressedKeys, getKeyboardMovement };
+  return { clearPressedKeys, getKeyboardMovement, isRunHeld };
 }

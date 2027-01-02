@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Who is played runs with Shift held, or to where the floor is clicked or tapped twice, on a floor with `ground.runSpeed`. `CharacterModelProps.running`.
 - The characters of the content are drawn: they look where they go, their steps keep up with them, and in a painted room they take their turn among the planes and have a shadow on its floor.
 - `CharacterDefinition.modelFiles`: what its model opens, to be loaded with the scene.
 - `/advanced`: `carrierOf` and `onTheSpot`.

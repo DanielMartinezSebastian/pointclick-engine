@@ -36,7 +36,7 @@ export function PlayerRuntime(props: PlayerRuntimeProps) {
   const ground = useSceneStore((s) => s.scene.ground), depthScale = useSceneStore((s) => s.scene.depthScale);
   const sprite = usePlayerSprite({ meshRef, ...props }), { characterSize } = sprite;
 
-  const { renderPosition, walkTo, clampToPlayableArea } = usePlayerMovement({
+  const { renderPosition, walkTo, clampToPlayableArea, running } = usePlayerMovement({
     bodyRef, currentActionRef: sprite.currentActionRef, turn: sprite.turn, ...props,
     onStep: (body, position) => {
       const spriteScale = sceneSpriteScale(depthScale, position.z, characterSize, position.x);
@@ -103,7 +103,7 @@ export function PlayerRuntime(props: PlayerRuntimeProps) {
         <group ref={sprite.drawnRef}>
           {character?.model ? (
             <group position={[0, -0.95, 0]}>
-              <CharacterModel character={character} target="player" moving={sprite.action !== "idle"} facing={sprite.facingRef.current} speaking={sprite.talking} scale={renderScale} />
+              <CharacterModel character={character} target="player" moving={sprite.action !== "idle"} running={running} facing={sprite.facingRef.current} speaking={sprite.talking} scale={renderScale} />
             </group>
           ) : (
             <CharacterSprite

@@ -40,6 +40,8 @@ export interface CharacterClip {
 export interface CharacterModelProps {
   /** `idle` when still; if not, which way they walk. */
   moving: boolean;
+  /** And in a hurry (`ground.runSpeed`). Only whoever is played. */
+  running?: boolean;
   /** Which way they look: the last direction they walked in. */
   facing: Exclude<CharacterDirection, "idle">;
   speaking: boolean;

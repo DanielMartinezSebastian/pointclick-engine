@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useMemo, useRef, useState, type RefObject } from "react";
 import { MathUtils } from "three";
 import { getGameRuntime, getInputLockState, useSceneStore } from "@pointclick-engine/engine-core";
 import { activeGroundAreas, activeWalkable, activeWalls, BODY_REST_HEIGHT, emitRuntimeEvent, getConditionContext, groundRiseAt, planWalk, resolveTransitionFromClickOnCollider, stepOnGround } from "@pointclick-engine/engine-core/advanced";
@@ -18,6 +18,7 @@ import { usePhysics, type PhysicsBody } from "../../physics/backend";
 import { bumpMoveCommand } from "../../scene/moveCommands";
 import { applyDeadzone, ARRIVAL_KEEP_DIRECTION, DEPTH_WEIGHT, MOVEMENT_INPUT_DEADZONE, resolveAction, walkHeading, type MovementAction } from "./heading";
 import type { PlayerRuntimeProps } from "./playerProps";
+import { isDoubleClick, type FloorClick } from "./running";
 import { logRuntimeState } from "./trace";
 import { usePlayerPlacement } from "./usePlayerPlacement";
 
@@ -96,7 +97,9 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
   const renderPosition = isWalking ? animatedPosition : playerPosition;
 
   const { setRoute, cancelTarget, resolveDirection, registerProgress } = useClickToMoveController();
-  const { clearPressedKeys, getKeyboardMovement } = useKeyboardMovementInput();
+  const { clearPressedKeys, getKeyboardMovement, isRunHeld } = useKeyboardMovementInput();
+  // The route that a double click asked for is run to its end.
+  const lastClickRef = useRef<FloorClick | null>(null), hurryRef = useRef(false), runningRef = useRef(false), [running, setRunning] = useState(false);
   const stepWalkInto = useWalkInto();
 
   const playableBounds = useMemo(
@@ -114,6 +117,7 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
   /** A click on the floor. `y`: at what height it was, to know on which storey. */
   const walkTo = useCallback((x: number, z: number, y: number) => {
     if (disableClickToMove) return;
+    const click = { x, z, at: performance.now() }; hurryRef.current = isDoubleClick(lastClickRef.current, click); lastClickRef.current = click;
 
     const clamped = clampToPlayableArea(x, z);
     const body = bodyRef.current;
@@ -329,7 +333,10 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
       turn(nextAction);
     }
 
-    const pace = playerWalkingState?.pace ?? 1, [speed, depthSpeed] = (ground.walkSpeed ?? WALK_SPEED).map((v) => v * pace) as [number, number];
+    if (nextAction === "idle" || manualInputActive) hurryRef.current = false;
+    const runs = ground.runSpeed !== undefined && !isWalking && nextAction !== "idle" && (hurryRef.current || isRunHeld());
+    if (runningRef.current !== runs) { runningRef.current = runs; setRunning(runs); }
+    const pace = playerWalkingState?.pace ?? 1, [speed, depthSpeed] = ((runs && ground.runSpeed) || ground.walkSpeed || WALK_SPEED).map((v) => v * pace) as [number, number];
     const currentVelocity = body.linvel();
     const targetVelocity = {
       x: horizontal * speed,
@@ -434,5 +441,5 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
     prevBodyVelSetRef.current = { vx: finalLinvel.x, vz: finalLinvel.z };
     prevBodyPositionRef.current = { x: safePosition.x, z: safePosition.z };
   }, FRAME_PHASE.movement);
-  return { renderPosition, walkTo, clampToPlayableArea };
+  return { renderPosition, walkTo, clampToPlayableArea, running };
 }
