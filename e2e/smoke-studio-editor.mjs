@@ -3,14 +3,15 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
+import { everyPanel } from "./every-panel.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000", out = ".playwright-mcp/editor"; await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }), errors = [], pass = (text) => console.log(`PASS  ${text}`);
+const browser = everyPanel(await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] })), errors = [], pass = (text) => console.log(`PASS  ${text}`);
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "es-ES" }); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 300)); });
   await page.goto(`${base}/demos/last-light?editor=power`); const bar = page.getByRole("menubar"); await bar.waitFor({ timeout: 60000 }); await page.waitForTimeout(4000);
   assert.deepEqual(await bar.locator("> li > button").allInnerTexts(), ["Archivo", "Edición", "Sala", "Assets", "Dibujo", "Vista", "Juego", "Reproducir", "Ventanas", "Ayuda"]); assert.equal(await page.getByTestId("debug-menu").count(), 0);
-  const { bottom } = await page.locator(".pce-studio-bar").evaluate((el) => el.getBoundingClientRect().toJSON()), top = await page.locator("main").first().evaluate((el) => el.getBoundingClientRect().top), sides = await page.evaluate(() => { const m = document.querySelector("main").getBoundingClientRect(), of = (side) => document.querySelector(`.pce-dock[data-side=${side}]`).getBoundingClientRect(); return [of("left").right - m.left, m.right - of("right").left]; }); assert(Math.abs(top - bottom) < 1.5, `the game begins under the bar: ${top} and ${bottom}`); assert(sides.every((n) => Math.abs(n) < 1.5), `and between its panels: ${sides}`); pass("a bar and two sides with panels, that cover nothing of the game");
+  const { bottom } = await page.locator(".pce-studio-tables").evaluate((el) => el.getBoundingClientRect().toJSON()), top = await page.locator("main").first().evaluate((el) => el.getBoundingClientRect().top), sides = await page.evaluate(() => { const m = document.querySelector("main").getBoundingClientRect(), of = (side) => document.querySelector(`.pce-dock[data-side=${side}]`).getBoundingClientRect(); return [of("left").right - m.left, m.right - of("right").left]; }); assert(Math.abs(top - bottom) < 1.5, `the game begins under the bar: ${top} and ${bottom}`); assert(sides.every((n) => Math.abs(n) < 1.5), `and between its panels: ${sides}`); pass("a bar and two sides with panels, that cover nothing of the game");
 
   const ok = async (id, args) => { const answer = await page.evaluate(([id, args]) => window.__editor.run(id, args), [id, args]); assert(answer.ok, `${id}: ${JSON.stringify(answer.error)}`); return answer.value; }, seen = async () => (await page.evaluate(() => window.__editor.observe())).value;
   const open = (name) => bar.getByRole("menuitem", { name, exact: true }).first().click(), entry = (id) => page.locator(`[data-command="${id}"]`);

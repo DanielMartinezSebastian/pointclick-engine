@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
+import { everyPanel } from "./every-panel.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000", out = ".playwright-mcp/studio", LAB = "apps/web-demo/public/assets/lab/pixel-character"; await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }), errors = [], pass = (text) => console.log(`PASS  ${text}`);
+const browser = everyPanel(await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] })), errors = [], pass = (text) => console.log(`PASS  ${text}`);
 const start = async (query) => {
   const page = await browser.newPage({ viewport: { width: 1860, height: 720 }, locale: "es-ES" }); let scripts = 0;
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 300)); });

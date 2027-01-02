@@ -5,10 +5,11 @@ import { cp, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { chromium } from "@playwright/test";
+import { everyPanel } from "./every-panel.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000", errors = [], pass = (text) => console.log(`PASS  ${text}`), PLACES = ["apps/web-demo/studio/last-light", "apps/web-demo/public/assets/studio/last-light"], GAME = `${PLACES[1]}/game.json`;
 const there = (file) => stat(file).then(() => true, () => false), safe = await mkdtemp(path.join(tmpdir(), "studio-save-")); for (const [i, place] of PLACES.entries()) if (await there(place)) await cp(place, `${safe}/${i}`, { recursive: true });
-const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] });
+const browser = everyPanel(await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }));
 const visit = async (context, address) => { const page = await context.newPage(); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { /* Two at once: it is asked for. */ if (m.type() === "error" && !m.text().includes("409")) errors.push(m.text().slice(0, 300)); }); await page.goto(`${base}/demos/last-light${address}`); return page; };
 const ready = (page) => page.waitForFunction(() => { const seen = window.__editor?.observe(); return seen?.ok && seen.value.scene && !seen.value.saved.opening && !seen.value.busy.length; }, null, { timeout: 60000 });
 const giver = (page) => async (id, args) => { const answer = await page.evaluate(([id, args]) => window.__editor.run(id, args), [id, args]); assert(answer.ok, `${id}: ${JSON.stringify(answer.error)}`); return answer.value; }, seen = async (page) => (await page.evaluate(() => window.__editor.observe())).value;

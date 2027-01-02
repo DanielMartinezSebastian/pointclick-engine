@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
+import { everyPanel } from "./every-panel.mjs";
 
 const [base = "http://localhost:3000", ...more] = process.argv.slice(2), out = ".playwright-mcp/people"; await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }), errors = [], pass = (text) => console.log(`PASS  ${text}`);
+const browser = everyPanel(await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] })), errors = [], pass = (text) => console.log(`PASS  ${text}`);
 try {
   const context = await browser.newContext({ viewport: { width: 1600, height: 950 }, locale: "es-ES" });
   const visit = async (address) => { const page = await context.newPage(); page.setDefaultTimeout(15000); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 300)); }); await page.goto(`${base}${address}`, { timeout: 90000 }); await page.waitForFunction(() => { const seen = window.__editor?.observe(); return seen?.ok && seen.value.game; }, null, { timeout: 90000 }); await page.waitForTimeout(1500); return page; };

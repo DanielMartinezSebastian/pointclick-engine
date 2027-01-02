@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
+import { everyPanel as atTheWholeTable } from "./every-panel.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000", out = ".playwright-mcp/panels"; await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }), errors = [], pass = (text) => console.log(`PASS  ${text}`);
+const browser = atTheWholeTable(await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] })), errors = [], pass = (text) => console.log(`PASS  ${text}`);
 const visit = async (context, address, ready) => { const page = await context.newPage(); page.setDefaultTimeout(15000); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 300)); }); await page.goto(base + address, { timeout: 90000 }); await ready(page); return page; };
 /** What sticks out of its box: cut for good, and not only shortened with its dots. */
 const spilled = (page) => page.evaluate(() => [...document.querySelectorAll(".pce-dock [role=tabpanel]")].flatMap((panel) => { const edge = panel.getBoundingClientRect().right + 1; return [...panel.querySelectorAll("button, select, label, span, p, summary, input, output, h3, small")].filter((node) => { const box = node.getBoundingClientRect(); return box.width && !node.closest(".pce-studio-viewer, .pce-studio-strip, .pce-studio-cells, svg") && box.right > edge; }).map((node) => `${panel.dataset.studioPanel}: ${node.tagName} ${(node.textContent || node.getAttribute("aria-label") || "").slice(0, 30)}`); }));

@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import { flattened, plainLayer, readAseprite, writeAseprite } from "../packages/engine-studio/dist/pixel/aseprite.js";
+import { everyPanel } from "./every-panel.mjs";
 
 const base = process.argv[2] ?? "http://localhost:3000", out = ".playwright-mcp/pixels"; await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }), errors = [], pass = (text) => console.log(`PASS  ${text}`);
+const browser = everyPanel(await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] })), errors = [], pass = (text) => console.log(`PASS  ${text}`);
 
 /** A little lamp of 13 × 20 in a page of 24 × 32: it is lit in two of its three frames, and has its own layers and tags. */
 const box = (x, y, width, height, [r, g, b], layer) => { const data = new Uint8ClampedArray(width * height * 4); for (let i = 0; i < data.length; i += 4) data.set([r, g, b, 255], i); return { layer, x, y, opacity: 255, z: 0, picture: { width, height, data } }; };
