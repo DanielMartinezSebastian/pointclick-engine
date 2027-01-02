@@ -1,0 +1,31 @@
+// The lab of "Fuera de señal": she walks and leaves a trail that goes away, she measures what was asked for on any screen, and a drag moves the view without making her walk.
+// Use: npm run smoke:signal -- http://localhost:3000
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "@playwright/test";
+
+const base = process.argv[2] ?? "http://localhost:3000", out = ".playwright-mcp/signal"; await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ args: ["--mute-audio", "--use-angle=d3d11", "--enable-gpu"] }), errors = [], pass = (text) => console.log(`PASS  ${text}`);
+async function visit(options) {
+  const page = await (await browser.newContext({ locale: "es-ES", ...options })).newPage(); page.setDefaultTimeout(20000); page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 300)); });
+  await page.goto(`${base}/lab/signal`, { timeout: 90000 }); await page.waitForFunction(() => window.signal?.seen().share > 0, null, { timeout: 90000 }); await page.waitForTimeout(2500);
+  const at = () => page.evaluate(() => window.signal.at()), seen = () => page.evaluate(() => window.signal.seen()), spot = async (x, y) => { const box = await page.locator("canvas").boundingBox(); return [box.x + box.width * x, box.y + box.height * y]; };
+  return { page, at, seen, spot, far: (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), pick: (name) => page.getByRole("button", { name, exact: true }).click() };
+}
+try {
+  {
+    const { page, at, seen, spot, far, pick } = await visit({ viewport: { width: 1500, height: 850 } }), start = await at(), middle = await spot(0.8, 0.76);
+    await page.mouse.click(...middle); await page.waitForTimeout(1800); assert(far(start, await at()) > 2, "she walks"); const walking = (await seen()).marks; assert(walking > 8, `marks: ${walking}`); await page.screenshot({ path: `${out}/trail.png` });
+    await page.waitForFunction(() => window.signal.seen().marks === 0, null, { timeout: 20000 }); pass("she leaves a trail, and it goes away when she stops");
+    const before = await at(); await page.mouse.move(...middle); await page.mouse.down(); await page.mouse.move(middle[0] - 200, middle[1] - 60, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(600); assert(far(before, await at()) < 0.05); pass("a drag moves the view, and not her");
+    await pick("Vera"); await page.mouse.click(...(await spot(0.3, 0.76))); await page.waitForTimeout(1500); assert(far(before, await at()) > 1); assert.equal((await seen()).marks, 0); pass("once she is herself, she leaves none");
+    await pick("Como al principio"); await page.waitForTimeout(300); const there = (await seen()).share; for (const screen of ["Móvil vertical", "Móvil tumbado", "Escritorio"]) { await pick(screen); await page.waitForTimeout(700); assert(Math.abs((await seen()).share - there) < 0.3, `${screen}: ${(await seen()).share}, and it was ${there}`); } pass("she measures the same standing, lying down and on a desk");
+    await page.getByRole("slider", { name: "Vera en la pantalla" }).fill("28"); await page.waitForTimeout(300); assert(Math.abs((await seen()).share / there - 2) < 0.1); pass("her size is the one that is asked for");
+  }
+  {
+    const { page, at, seen, spot, far } = await visit({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }), start = await at(); assert.equal(await page.locator("aside").count(), 0, "the controls are put away on a phone");
+    await page.touchscreen.tap(...(await spot(0.75, 0.8))); await page.waitForTimeout(1500); assert(far(start, await at()) > 1); assert.equal((await seen()).pixel, 7, "whole pixels"); await page.screenshot({ path: `${out}/phone.png` });
+    await page.getByRole("button", { name: "Mandos" }).click(); await page.waitForTimeout(600); await page.screenshot({ path: `${out}/phone-controls.png` }); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390); pass("on a phone, a tap is a step, and the controls come up from below");
+  }
+  assert.deepEqual(errors, []); pass("no errors on the page");
+} finally { await browser.close(); if (errors.length) console.log(errors); }

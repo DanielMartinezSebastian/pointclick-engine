@@ -32,7 +32,7 @@ try {
   await page.getByRole("button", { name: "Herramientas", exact: true }).click();
   await expect(cards).toHaveCount(4);
   await page.getByRole("button", { name: "Efectos", exact: true }).click();
-  await expect(cards).toHaveCount(2);
+  await expect(cards).toHaveCount(3);
   await page.getByRole("button", { name: "Todos", exact: true }).click();
   await expect(cards).toHaveCount(17);
   await page.setViewportSize({ width: 390, height: 844 });

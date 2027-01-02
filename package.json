@@ -32,6 +32,7 @@
     "smoke:studio-people": "node e2e/smoke-studio-people.mjs",
     "smoke:studio-help": "node e2e/smoke-studio-help.mjs",
     "smoke:studio-tables": "node e2e/smoke-studio-tables.mjs",
+    "smoke:signal": "node e2e/smoke-signal.mjs",
     "smoke:studio-turn": "node e2e/smoke-studio-turn.mjs",
     "smoke:studio-ending": "node e2e/smoke-studio-ending.mjs",
     "smoke:studio-save": "node e2e/smoke-studio-save.mjs",

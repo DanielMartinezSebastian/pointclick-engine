@@ -1,0 +1,19 @@
+# Fuera de señal: el vestíbulo
+
+Prueba de aspecto, estela y tamaños para la aventura propuesta en `docs/design/fuera-de-senal`. No es la aventura: no hay puzles ni textos.
+
+| Archivo | Qué hace |
+| --- | --- |
+| `lab-content/signal/scene.ts` | La sala como contenido del motor: suelo, muebles que se chocan, luces, y qué objetos se contagian (`RECEPTORS`) |
+| `SignalSet.tsx` | Lo que solo se ve: paredes, puerta, lámparas, televisor, noche |
+| `trail.ts` | El recorrido y su desgaste, sin pantalla. Marcas por distancia, no por fotogramas; 64 como mucho |
+| `view.ts` | Qué trozo del cuadro 3:2 se ve. La altura visible es la misma en vertical y en horizontal |
+| `SignalPass.tsx` | Toma la cámara y el pintado: la sala y ella por separado, en pequeño; la composición; y la ampliación a píxeles enteros |
+| `shader.ts` | Cada píxel averigua qué punto de la sala es y en qué losa está. Si la losa ha cedido, enseña lo que hay un poco más allá en esa superficie. Después, cuatro tonos con trama |
+
+- La trama y la estela están fijas a la sala: no resbalan al mover la vista.
+- La sombra de Vera se queda en la sala aunque a ella se la pinte aparte. Solo ella recibe la luz de relleno (capa 1).
+- `vera.glb`: Universal Base Characters y Universal Animation Library, de Quaternius, CC0. El mono y las botas son provisionales: su propio cuerpo, algo más grueso.
+- La medida del 14 % es donde empieza (`z = 0`). Hacia el fondo mengua y hacia delante crece.
+
+Prueba: `npm run smoke:signal`.
