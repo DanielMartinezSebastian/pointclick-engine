@@ -12,7 +12,7 @@ Prueba de aspecto, estela y tamaños para la aventura propuesta en `docs/design/
 | `components/signal/shader.ts` | Cada píxel averigua qué punto de la sala es y en qué losa está. Si la losa ha cedido, enseña lo que hay un poco más allá en esa superficie. Después, cuatro tonos con trama |
 
 - La trama y la estela están fijas a la sala: no resbalan al mover la vista ni persiguen a Vera. Cada trozo se queda donde cayó y se apaga cuando le toca; su cuerpo solo se deshace en el borde de la espalda.
-- La sombra de Vera se queda en la sala aunque a ella se la pinte aparte. Solo ella recibe la luz de relleno (capa 1).
+- La sombra de Vera se queda en la sala aunque a ella se la pinte aparte. Recibe las luces de la sala y lo que el suelo y las paredes le devuelven (`bounce`), y en lo oscuro se apaga hasta quedar en un contorno fino. Como sombra toma menos luz.
 - `vera.glb`: Universal Base Characters y Universal Animation Library, de Quaternius, CC0. El mono y las botas son provisionales: su propio cuerpo, algo más grueso.
 - La medida del 14 % es donde empieza (`z = 0`). Hacia el fondo mengua y hacia delante crece.
 

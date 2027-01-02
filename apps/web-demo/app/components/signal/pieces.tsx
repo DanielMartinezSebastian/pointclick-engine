@@ -60,11 +60,11 @@ export function Screen({ at, size, rotation, paint, name }: { at: Vec; size: [nu
 function Glass({ size, paint }: { size: [number, number]; paint: (c: CanvasRenderingContext2D) => void }) { const picture = usePainting(64, 48, paint); return <mesh position={[0, 0, 0.02]}><planeGeometry args={size} /><meshBasicMaterial map={picture} toneMapped={false} /></mesh>; }
 export const noise = (seed: number, amount = 12) => (c: CanvasRenderingContext2D) => { const d = dice(seed); c.fillStyle = "#6c6c6c"; c.fillRect(0, 0, 64, 48); for (let y = 0; y < 48; y += 3) { c.fillStyle = y % 2 ? "#8c8c8c" : "#565656"; c.fillRect(0, y, 64, 1); } for (let i = 0; i < amount; i++) { c.fillStyle = d() > 0.5 ? "#dcdcdc" : "#141414"; c.fillRect(d() * 44 - 6, d() * 46, 12 + d() * 34, 1 + d() * 5); } };
 
-/** A light that only she has: she would be a stain against the lamps for ever. */
+/** Hardly any light of her own: enough for her shape not to be lost when every lamp is behind her. */
 export function HerLight() {
   const [aim, setAim] = useState<Object3D | null>(null), fill = useRef<DirectionalLight>(null);
   useEffect(() => { fill.current?.layers.set(HER_LAYER); }, [aim]);
-  return <><object3D ref={setAim} position={[0, 0, -6]} />{aim && <directionalLight ref={fill} target={aim} position={[7, 9, 12]} intensity={2.6} />}</>;
+  return <><object3D ref={setAim} position={[0, 0, -6]} />{aim && <directionalLight ref={fill} target={aim} position={[7, 9, 12]} intensity={0.22} />}</>;
 }
 /** A room of four walls: floor, ceiling and plaster. */
 export function Shell({ half, back, front, height, children }: { half: number; back: number; front: number; height: number; children?: ReactNode }) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Color, DepthTexture, FloatType, HalfFloatType, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget, type Light, type SpotLight, type Material, type Object3D, type PerspectiveCamera as Camera } from "three";
+import { Color, DepthTexture, FloatType, HalfFloatType, Matrix4, Mesh, NearestFilter, NoBlending, OrthographicCamera, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, Vector2, Vector3, Vector4, WebGLRenderTarget, type Light, type SpotLight, type Material, type MeshStandardMaterial, type Object3D, type PerspectiveCamera as Camera } from "three";
 import { getSceneState, getSpeechState } from "@pointclick-engine/engine-core";
 import { useCameraLookStore } from "@pointclick-engine/engine-core/advanced";
 import { LEFT, SIZES, type GlitchSettings } from "./glitch";
@@ -54,7 +54,7 @@ export function SignalPass({ room, settingsRef, viewRef }: { room: SignalRoom; s
     const { picture } = room, { sceneId, scene: content } = getSceneState();
     if (look.scene !== sceneId) { look.scene = sceneId; look.centre = null; look.close = null; look.size = null; own.trail = createTrail(); own.charges = []; own.last = null; }
     const body = scene.getObjectByName("character:vera") ?? null;
-    if (body !== own.body) { own.body = body; own.materials = []; body?.traverse((node) => { node.layers.enable(HER_LAYER); if (node instanceof Mesh) { node.material = Array.isArray(node.material) ? node.material.map((m: Material) => m.clone()) : node.material.clone(); own.materials.push(...[node.material].flat()); } }); }
+    if (body !== own.body) { own.body = body; own.materials = []; body?.traverse((node) => { node.layers.enable(HER_LAYER); if (node instanceof Mesh) { node.material = Array.isArray(node.material) ? node.material.map((m: Material) => m.clone()) : node.material.clone(); own.materials.push(...[node.material].flat()); } }); for (const each of own.materials as MeshStandardMaterial[]) { const { r, g, b } = each.color; each.transparent = true; each.blending = NoBlending; each.opacity = 0.55 + 0.45 * Math.min(1, r * 0.2126 + g * 0.7152 + b * 0.0722); } }
     body?.children[0]?.scale.setScalar(set.tall); body?.getWorldPosition(own.place); const { x, z } = own.place, step = Math.min(delta, 0.1);
     // Which way she goes: what comes off her is left on the other side. It takes longer to settle than to begin.
     const [dx, dz] = own.last ? [x - own.last[0], z - own.last[1]] : [0, 0], way = Math.hypot(dx, dz), walks = step > 0 && way / step > 0.3 && way < 3; own.last = [x, z];

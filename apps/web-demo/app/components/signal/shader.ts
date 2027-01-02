@@ -23,6 +23,7 @@ uniform vec4 uSeen[${MARKS}];
 uniform vec4 uNear[${THINGS}]; uniform vec3 uFar[${THINGS}]; uniform int uThings;
 /** The clues: whole, whatever happens. */
 uniform vec3 uSafeFrom[${THINGS}], uSafeTo[${THINGS}]; uniform int uSafe;
+/** Of her, rgb is the light that reaches her, and alpha what she is made of: from 0.55, black, to 1, white. */
 /** Her feet and her height, in cells; and how much of her is a stain. */
 uniform vec3 uBody; uniform float uUnrest, uStage;
 /** Which side is behind her, -1 or 1, and less when she stands. */
@@ -34,6 +35,14 @@ vec3 placeOf(vec2 uv, float depth) { vec4 w = uToWorld * vec4(vec3(uv, depth) * 
 float bright(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 /** Each thing holds what it has for a moment, and not all of them change at once. */
 float turnOf(float id) { return uStill ? 0.0 : floor(uTime / mix(0.22, 0.75, hash(vec3(id, 3.0, 9.0))) + id * 7.3); }
+
+float roomAt(vec2 spot) { return bright(texture2D(uRoom, clamp(spot / uCells, 0.001, 0.999)).rgb); }
+/** What the room gives back to her: the floor under her feet, more to her legs than to her head, and what shines at her sides. */
+float bounce(float t) {
+  vec2 f = uBody.xy; float h = uBody.z, ground = roomAt(f + vec2(-0.45, -0.06) * h) + roomAt(f + vec2(0.45, -0.06) * h) + roomAt(f + vec2(-0.2, -0.14) * h) + roomAt(f + vec2(0.2, -0.14) * h) + roomAt(f + vec2(0.0, -0.22) * h);
+  float sides = roomAt(f + vec2(-0.7, 0.55) * h) + roomAt(f + vec2(0.7, 0.55) * h) + roomAt(f + vec2(-0.5, 1.0) * h) + roomAt(f + vec2(0.5, 1.0) * h);
+  return min(1.6, ground / 5.0) * mix(0.62, 0.18, clamp(t, 0.0, 1.0)) + min(1.2, sides / 4.0) * 0.4;
+}
 
 /** How out of order a point of the room is. */
 float unrest(vec3 p) {
@@ -105,8 +114,11 @@ void main() {
     if (there && !torn) {
       float around = min(min(texture2D(uHer, (spot + vec2(1.0, 0.0)) * one).a, texture2D(uHer, (spot - vec2(1.0, 0.0)) * one).a), texture2D(uHer, (spot + vec2(0.0, 1.0)) * one).a), strip = floor(t * 15.0);
       bool rim = around < 0.5, seen = uStage > 1.5 || (uStage > 0.5 && across + (hash(vec3(strip, 5.0, 2.0)) - 0.5) * 0.14 > 0.0);
-      isShe = true; value = seen ? bright(her.rgb) : 0.0;
-      if (rim && (uStage > 1.5 || hash(vec3(strip, 4.0, 8.0)) > 0.12)) value = max(value, uStage > 1.5 ? 0.3 : 0.62);
+      // The light finds her as it finds the rest, and so does the dark. A shadow takes less of it.
+      float made = clamp((her.a - 0.55) / 0.45, 0.0, 1.0), light = bounce(t), own = bright(her.rgb) + made * light;
+      isShe = true; value = own * (seen ? 1.0 : 0.24);
+      // And always a thin edge: a thread in the dark, brighter where there is light.
+      if (rim && (seen || hash(vec3(strip, 4.0, 8.0)) > 0.12)) value = max(value, mix(0.2, 0.75, clamp(bright(her.rgb) * 1.5 + light * 0.7, 0.0, 1.0)));
     } else if (tatter >= 0.0) { isShe = true; value = tatter < 0.68 ? 0.0 : tatter < 0.88 ? 0.16 : 0.5; }
   }
 
