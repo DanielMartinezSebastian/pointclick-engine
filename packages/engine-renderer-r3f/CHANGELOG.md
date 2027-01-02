@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `ground.momentum`: speeds that rise and fall, with a click, the keys or a script; the last steps after letting go of the key; and a body that leans as it gets going, brakes and turns. From walking to running the step goes on.
 - Momentum when the view is dragged, in `usePixelStage` and `useTouchMouseButtons`: it goes on as fast as the finger went and slows down, several flicks in a row add up, and a touch stops it. `glide: false` turns it off; it is off for whoever asks for less motion. `onDrag` is told with the phase `"glide"`.
 - Who is played runs with Shift held, or to where the floor is clicked or tapped twice, on a floor with `ground.runSpeed`. `CharacterModelProps.running`.
 - The characters of the content are drawn: they look where they go, their steps keep up with them, and in a painted room they take their turn among the planes and have a shadow on its floor.

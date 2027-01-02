@@ -28,6 +28,7 @@ They still work, and go in 1.0:
 
 ### Added
 
+- `ground.momentum`: who is played gets going and stops little by little.
 - Running: `ground.runSpeed`, and `clips.run` and `runPace` for whoever is made of a model. Without them, nothing changes.
 - `GameRuntime.getPlayers()`: the playable characters of the game.
 - `explore` tells how far it has got (`onState`).

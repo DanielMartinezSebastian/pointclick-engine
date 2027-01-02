@@ -24,6 +24,11 @@ export interface GameSceneGround {
   walkSpeed?: GameVec2;
   /** The same, when they run: with Shift held, or to where the floor is clicked twice. Without it, nobody runs. */
   runSpeed?: GameVec2;
+  /**
+   * They get going and stop little by little, in so many seconds from still to walking and back (running takes longer, as it is faster), and slow down in time to stop where
+   * they were sent. Whoever is made of a model leans as they do. Without it, they go at full speed from the first step.
+   */
+  momentum?: { start: number; stop: number };
 }
 
 /** An area of the floor (ADR-0025). Each property is independent; areas can overlap. */

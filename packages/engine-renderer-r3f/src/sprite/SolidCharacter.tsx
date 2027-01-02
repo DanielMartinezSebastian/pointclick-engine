@@ -13,8 +13,10 @@ import { onTheSpot, turnTo, walkRate } from "./clipMotion";
 import { modelCharacter, PLACEHOLDER_CHARACTER } from "./placeholder";
 
 const HEADING = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 } as const;
-/** Seconds from a clip to the next one. */
-const FADE = 0.2;
+/** Seconds from a clip to the next one: into a step, from one pace to another, and to a stop. */
+const FADE = 0.2, CHANGE = 0.3, STOP = 0.34;
+/** How a body answers to getting going, braking and turning (`ground.momentum`): radians for each of their own heights of it, how far at most, and the spring that takes it there and back, a little too far. */
+const LEAN = 0.07, BANK = 0.02, MOST = 0.19, SPRING = 95, DAMPING = 11;
 /** Less than this, in their own heights per second, is not going anywhere. */
 const STILL = 0.05;
 
@@ -31,17 +33,23 @@ function Solid({ id, moving, running = false, facing, speaking, action, scale }:
 
   const { clips = {}, actions, turn = 0, pace, runPace } = who ?? {}, rest = clips.idle ?? clips.walk, gesture = action !== null ? actions?.[action]?.clip : undefined, walks = !gesture && moving && clips.walk !== undefined, runs = walks && running && clips.run !== undefined;
   const wanted = gesture ?? (walks ? (runs ? clips.run : clips.walk) : speaking ? clips.talk ?? rest : rest), asked = gesture ? `once ${gesture}` : wanted;
-  const track = useRef({ at: new Vector3(), fresh: true, speed: 0, heading: HEADING[facing] as number, facing }), here = useMemo(() => new Vector3(), []);
+  const track = useRef({ at: new Vector3(), fresh: true, speed: 0, heading: HEADING[facing] as number, facing, lean: 0, leaning: 0, bank: 0, banking: 0 }), here = useMemo(() => new Vector3(), []);
   useFrame((_, delta) => {
     const now = body.current, seen = track.current; if (!now || !object || !(delta > 0)) return;
     now.parent?.getWorldPosition(here); const dx = here.x - seen.at.x, dz = here.z - seen.at.z, gone = Math.hypot(dx, dz), tall = 2 * scale; seen.at.copy(here);
     // A jump (another room, a script that puts them elsewhere) is not a step.
-    const speed = seen.fresh || gone > tall ? 0 : gone / delta; seen.speed = MathUtils.lerp(seen.speed, speed, 1 - Math.exp(-10 * delta));
+    const speed = seen.fresh || gone > tall ? 0 : gone / delta; const before = seen.speed; seen.speed = MathUtils.lerp(seen.speed, speed, 1 - Math.exp(-10 * delta));
     // They look where they go, also aslant; asked to look somewhere, they look there.
     if (moving && speed > tall * STILL) seen.heading = Math.atan2(dx, dz);
     else if (!moving && (seen.fresh || seen.facing !== facing || Math.abs(turnTo(seen.heading, HEADING[facing])) > Math.PI / 3)) seen.heading = HEADING[facing];
     seen.facing = facing;
-    const aim = seen.heading + MathUtils.degToRad(turn); now.rotation.y = seen.fresh ? aim : now.rotation.y + turnTo(now.rotation.y, aim) * (1 - Math.exp(-12 * delta)); seen.fresh = false;
+    const aim = seen.heading + MathUtils.degToRad(turn); const heavy = useSceneStore.getState().scene.ground.momentum !== undefined, turned = seen.fresh ? 0 : turnTo(now.rotation.y, aim) * (1 - Math.exp(-(heavy ? 9 : 12) * delta)); now.rotation.y = seen.fresh ? aim : now.rotation.y + turned; seen.fresh = false;
+    if (heavy) {
+      // Forward as they get going, back as they brake, and into the turn; then it settles.
+      const step = Math.min(delta, 1 / 30), limit = (n: number) => MathUtils.clamp(n, -MOST, MOST), pull = (at: number, to: number, going: number) => going + (SPRING * (to - at) - DAMPING * going) * step;
+      seen.leaning = pull(seen.lean, limit(((seen.speed - before) / delta / tall) * LEAN), seen.leaning); seen.lean += seen.leaning * step; seen.banking = pull(seen.bank, limit((-turned / delta) * (seen.speed / tall) * BANK), seen.banking); seen.bank += seen.banking * step;
+      now.rotation.order = "YXZ"; now.rotation.x = seen.lean; now.rotation.z = seen.bank;
+    }
     if (painted) setOrder(object, actorRenderOrder(useSceneStore.getState().scene, here.z));
 
     const play = playing.current; if (!play || !model) return;
@@ -49,7 +57,12 @@ function Solid({ id, moving, running = false, facing, speaking, action, scale }:
       play.asked = asked; let next = wanted === undefined ? null : play.known.get(wanted) ?? null;
       if (!next && wanted !== undefined) { const found = model.clips.find(({ name }) => name === wanted); if (found) { next = play.mixer.clipAction(wanted === clips.walk || wanted === clips.run ? onTheSpot(found, object) : found); play.known.set(wanted, next); } }
       if (next) { next.reset().setLoop(gesture ? LoopOnce : LoopRepeat, gesture ? 1 : Infinity); next.clampWhenFinished = true; next.play(); }
-      if (next !== play.now) { play.now?.fadeOut(FADE); if (play.now) next?.fadeIn(FADE); play.now = next; }
+      if (next !== play.now) {
+        // From walking to running the step goes on: the same foot is on the floor.
+        const paces = [clips.walk, clips.run].map((name) => (name === undefined ? null : play.known.get(name) ?? null)), same = next && play.now && paces.includes(next) && paces.includes(play.now), fade = same ? CHANGE : next && paces.includes(next) ? FADE : paces.includes(play.now) ? STOP : FADE;
+        if (same) next!.time = (play.now!.time / play.now!.getClip().duration) * next!.getClip().duration;
+        play.now?.fadeOut(fade); if (play.now) next?.fadeIn(fade); play.now = next;
+      }
     }
     // Whoever has nothing to rest with stands as they begin to walk.
     if (play.now) play.now.timeScale = walks ? walkRate(seen.speed, tall, runs ? runPace : pace) : !gesture && wanted === clips.walk && clips.idle === undefined ? 0 : 1;

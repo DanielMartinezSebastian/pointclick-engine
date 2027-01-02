@@ -36,6 +36,8 @@ type AutoMoveDirection = {
   snapToTarget?: { x: number; z: number };
   /** Signed distance left to the current waypoint, to avoid overshooting it. */
   remaining?: { x: number; z: number };
+  /** And to the end of the route, along it. */
+  left?: number;
 };
 
 /**
@@ -170,6 +172,7 @@ export function useClickToMoveController(
         horizontal: MathUtils.clamp(dx / dist, -1, 1),
         vertical: MathUtils.clamp(dz / dist, -1, 1),
         remaining: { x: dx, z: dz },
+        left: routeRef.current.reduce((sum, point, i, route) => (i === 0 ? sum : sum + Math.hypot(point.x - route[i - 1]!.x, point.z - route[i - 1]!.z)), dist),
       };
     },
     [mergedConfig.arrivalThreshold],

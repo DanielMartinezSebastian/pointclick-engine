@@ -19,6 +19,8 @@ import { boundTo, useEffect, useGameScope } from "../game";
 
 import { ENGINE_NO_ACTION_KEY, ensureEngineTexts } from "../i18n/engineTexts";
 import { buildVerbLabels, filterVisibleHotspots, planHotspotClick } from "../scene/hotspotLogic";
+import { gaitOf } from "../sprite/player/gait";
+import { DOUBLE_MS } from "../sprite/player/running";
 import { useI18n } from "./useI18n";
 
 const NO_HOTSPOTS: GameSceneHotspot[] = [];
@@ -108,10 +110,14 @@ export function useHotspotInteractions({
     });
   }, []);
 
+  const lastRef = useRef<{ id: string; at: number } | null>(null);
   /** A click on a hotspot at `position` (screen pixels). */
   const activate = useCallback(
     (hotspot: GameSceneHotspot, position: { x: number; y: number }) => {
       if (getInputLockState().inputLocked) return;
+      // The second of two clicks on the same thing: they are already on their way, and what is asked for is haste.
+      const now = performance.now(), again = lastRef.current?.id === hotspot.id && now - lastRef.current.at < DOUBLE_MS; lastRef.current = { id: hotspot.id, at: now };
+      if (again && useSceneStore.getState().playerWalkingState?.isActive) { gaitOf.get().hurry = true; return; }
       // With a half-said order (a verb panel), the click finishes it.
       const { selected, itemId, select } = getVerbState();
       if (selected !== null) {

@@ -39,6 +39,8 @@ export const robot: GameCharacter = {
 
 For them to run, give the floor a speed, `ground.runSpeed: [6, 6]`, and the character a clip, `clips.run`, with its own `runPace`. They run while Shift is held, or to where the floor is clicked or tapped twice. Without `runSpeed`, nobody runs.
 
+`ground.momentum: { start: 0.25, stop: 0.35 }` gives them weight: those are the seconds that they take to get going and to stop. They slow down before they arrive, and lean as they start, brake and turn.
+
 ## Light
 
 Turn the ambient down first: a candle does nothing at noon.

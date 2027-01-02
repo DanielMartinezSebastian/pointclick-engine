@@ -18,6 +18,7 @@ import { usePhysics, type PhysicsBody } from "../../physics/backend";
 import { bumpMoveCommand } from "../../scene/moveCommands";
 import { applyDeadzone, ARRIVAL_KEEP_DIRECTION, DEPTH_WEIGHT, MOVEMENT_INPUT_DEADZONE, resolveAction, walkHeading, type MovementAction } from "./heading";
 import type { PlayerRuntimeProps } from "./playerProps";
+import { AT_REST, gaitAfter, gaitOf } from "./gait";
 import { isDoubleClick, type FloorClick } from "./running";
 import { logRuntimeState } from "./trace";
 import { usePlayerPlacement } from "./usePlayerPlacement";
@@ -25,6 +26,8 @@ import { usePlayerPlacement } from "./usePlayerPlacement";
 const BOUNDARY_HIT_COOLDOWN_MS = 4000;
 /** Units per second in x and in z (`ground.walkSpeed`). */
 const WALK_SPEED: readonly [number, number] = [7, 21];
+/** With momentum the last steps are slow: they are not being stuck, and the place is reached, not jumped to. */
+const GENTLE = { arrivalThreshold: 0.03, stuckMovementEpsilon: 0.003 };
 
 /**
  * How the player moves: keys, stick, gamepad and clicks, the walks of a script, the edges of the floor and the walls. One step per frame, that ends in
@@ -92,14 +95,16 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
     body.setTranslation({ x: end[0], y: end[1], z: end[2] });
   }, [bodyRef]);
 
+  const heldRef = useRef<() => boolean>(() => false);
   // Use walk animation if active, otherwise use current player position
-  const { animatedPosition, isWalking } = usePlayerWalkAnimation(playerPosition, playerWalkingState, undefined, handleWalkComplete);
+  const { animatedPosition, isWalking } = usePlayerWalkAnimation(playerPosition, playerWalkingState, undefined, handleWalkComplete, useCallback(() => heldRef.current(), []));
   const renderPosition = isWalking ? animatedPosition : playerPosition;
 
-  const { setRoute, cancelTarget, resolveDirection, registerProgress } = useClickToMoveController();
+  const { setRoute, cancelTarget, resolveDirection, registerProgress } = useClickToMoveController(ground.momentum ? GENTLE : undefined);
   const { clearPressedKeys, getKeyboardMovement, isRunHeld } = useKeyboardMovementInput();
+  useEffect(() => { heldRef.current = isRunHeld; }, [isRunHeld]);
   // The route that a double click asked for is run to its end.
-  const lastClickRef = useRef<FloorClick | null>(null), hurryRef = useRef(false), runningRef = useRef(false), [running, setRunning] = useState(false);
+  const lastClickRef = useRef<FloorClick | null>(null), coastRef = useRef<[number, number]>([0, 0]), hadCoastRef = useRef(false), runningRef = useRef(false), [running, setRunning] = useState(false);
   const stepWalkInto = useWalkInto();
 
   const playableBounds = useMemo(
@@ -117,7 +122,7 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
   /** A click on the floor. `y`: at what height it was, to know on which storey. */
   const walkTo = useCallback((x: number, z: number, y: number) => {
     if (disableClickToMove) return;
-    const click = { x, z, at: performance.now() }; hurryRef.current = isDoubleClick(lastClickRef.current, click); lastClickRef.current = click;
+    const click = { x, z, at: performance.now() }; gaitOf.get().hurry = isDoubleClick(lastClickRef.current, click); lastClickRef.current = click;
 
     const clamped = clampToPlayableArea(x, z);
     const body = bodyRef.current;
@@ -255,7 +260,7 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
 
     let horizontal = 0;
     let vertical = 0;
-    let autoMoveRemaining: { x: number; z: number } | null = null;
+    let autoMoveRemaining: { x: number; z: number } | null = null, autoMoveLeft: number | undefined;
     // With no automatic walk on this frame (keyboard, joystick, locked), the physics limits nothing.
     autoGoalRef.current = null;
 
@@ -278,6 +283,7 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
         horizontal = autoMove.horizontal;
         vertical = autoMove.vertical;
         autoMoveRemaining = autoMove.remaining ?? null;
+        autoMoveLeft = autoMove.left;
         autoGoalRef.current = autoMove.remaining
           ? { x: currentPosition.x + autoMove.remaining.x, z: currentPosition.z + autoMove.remaining.z }
           : null;
@@ -296,6 +302,13 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
 
     horizontal = applyDeadzone(horizontal, MOVEMENT_INPUT_DEADZONE);
     vertical = applyDeadzone(vertical, MOVEMENT_INPUT_DEADZONE);
+
+    // With momentum, letting go of the key is beginning to stop: the last steps go the way they went.
+    const gait = gaitOf.get(), { momentum } = ground, walkPace = (ground.walkSpeed ?? WALK_SPEED)[0];
+    const asked = horizontal !== 0 || vertical !== 0, coasting = momentum !== undefined && !asked && !inputBlocked && !crossing && !inputLocked && hadCoastRef.current && gait.speed > walkPace * AT_REST;
+    if (asked) { coastRef.current = [horizontal, vertical]; hadCoastRef.current = manualInputActive; }
+    else if (coasting) { [horizontal, vertical] = coastRef.current; manualRef.current = true; }
+    else hadCoastRef.current = false;
 
     // Apply wall-slide: if a collider blocked an axis last frame, do not push
     // into it again this frame.  The perpendicular axis is kept intact so the
@@ -333,10 +346,14 @@ export function usePlayerMovement({ bodyRef, currentActionRef, turn, onStep, bou
       turn(nextAction);
     }
 
-    if (nextAction === "idle" || manualInputActive) hurryRef.current = false;
-    const runs = ground.runSpeed !== undefined && !isWalking && nextAction !== "idle" && (hurryRef.current || isRunHeld());
+    if (nextAction === "idle" || manualInputActive) gait.hurry = false;
+    const hurries = ground.runSpeed !== undefined && nextAction !== "idle" && (gait.hurry || isRunHeld());
+    // How fast they go: at once, or getting there. A walk of a script keeps its own account.
+    const top = (hurries && ground.runSpeed) || ground.walkSpeed || WALK_SPEED;
+    if (momentum && !isWalking) gait.speed = nextAction === "idle" ? 0 : gaitAfter({ now: gait.speed, want: coasting ? 0 : top[0], walk: walkPace, left: coasting ? undefined : autoMoveLeft, momentum, delta });
+    const runs = ground.runSpeed !== undefined && nextAction !== "idle" && (momentum ? gait.speed > (walkPace + ground.runSpeed[0]) / 2 : hurries && !isWalking);
     if (runningRef.current !== runs) { runningRef.current = runs; setRunning(runs); }
-    const pace = playerWalkingState?.pace ?? 1, [speed, depthSpeed] = ((runs && ground.runSpeed) || ground.walkSpeed || WALK_SPEED).map((v) => v * pace) as [number, number];
+    const pace = playerWalkingState?.pace ?? 1, part = momentum && !isWalking ? gait.speed / top[0] : 1, [speed, depthSpeed] = top.map((v) => Math.max(1e-4, v * pace * part)) as [number, number];
     const currentVelocity = body.linvel();
     const targetVelocity = {
       x: horizontal * speed,

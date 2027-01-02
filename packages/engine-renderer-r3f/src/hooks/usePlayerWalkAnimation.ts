@@ -5,6 +5,7 @@ import type { GameVec3, PlayerWalkingState, SceneDepthScale, ScenePixelArt } fro
 import { useSceneStore, getGameRuntime } from "@pointclick-engine/engine-core";
 import { DEFAULT_SCENE_CAMERA, depthRatioAt, sceneProjection } from "@pointclick-engine/engine-core/advanced";
 import { useEffect, useFrame } from "../game";
+import { gaitAfter, gaitOf } from "../sprite/player/gait";
 import { decideWalkEvent } from "./walkEventTransition";
 
 /** World units per second at which the character walks. */
@@ -24,11 +25,13 @@ export function usePlayerWalkAnimation(
   walkingState: PlayerWalkingState | null,
   onWalkAbort?: (reason: "user-input" | "collision" | "unreachable") => void,
   onWalkComplete?: () => void,
+  /** Whether whoever plays is holding the key to run. */
+  isRunHeld: () => boolean = () => false,
 ): UsePlayerWalkAnimationResult {
   const updateWalkProgress = useSceneStore((s) => s.updateWalkProgress);
 
   const animatedPositionRef = useRef<GameVec3>(playerPosition);
-  const elapsedRef = useRef(0);
+  const elapsedRef = useRef(0), goneRef = useRef(0);
   const walkingStateRef = useRef<PlayerWalkingState | null>(walkingState);
   const playerPositionRef = useRef<GameVec3>(playerPosition);
   const onWalkCompleteRef = useRef(onWalkComplete);
@@ -127,6 +130,7 @@ export function usePlayerWalkAnimation(
     const walkId = `${pathPoints[0]?.join(",")}->${targetPosition.join(",")}`;
     if (pathCacheRef.current?.walkId !== walkId) {
       elapsedRef.current = 0;
+      goneRef.current = 0;
       const { pixelArt, depthScale, ground } = live.scene;
       const distances = pixelArt?.walkSpeed ? buildPixelDistances(pathPoints, pixelArt, depthScale) : buildCumulativeDistances(pathPoints);
       const total = distances[distances.length - 1];
@@ -141,7 +145,15 @@ export function usePlayerWalkAnimation(
 
     const { distances, total, durationMs } = pathCacheRef.current!;
     elapsedRef.current += delta * 1000;
-    const progress = Math.min(elapsedRef.current / durationMs, 1);
+    // With momentum, by what has been walked: from as fast as they were going, up to their pace, and slowing down to stop in their place.
+    const { momentum, walkSpeed, runSpeed } = live.scene.ground ?? {}, gait = gaitOf.get(), walk = walkSpeed?.[0] ?? WALK_SPEED;
+    let progress = Math.min(elapsedRef.current / durationMs, 1);
+    if (momentum && total > 0 && !live.scene.pixelArt?.walkSpeed) {
+      const top = state.pace === undefined && runSpeed && (gait.hurry || isRunHeld()) ? runSpeed[0] : walk * (state.pace ?? 1);
+      gait.speed = gaitAfter({ now: gait.speed, want: top, walk, left: total - goneRef.current, momentum, delta });
+      goneRef.current += gait.speed * delta;
+      progress = goneRef.current >= total - 0.01 ? 1 : goneRef.current / total;
+    }
 
     animatedPositionRef.current = samplePathPosition(pathPoints, distances, total, progress);
     updateWalkProgress(progress);
