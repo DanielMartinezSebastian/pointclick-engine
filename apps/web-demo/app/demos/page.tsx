@@ -24,6 +24,12 @@ const DEMOS = [
     tags: ["original", "pixel art", "light"],
   },
   {
+    href: "/demos/out-of-signal",
+    title: "Out of Signal",
+    text: "A closed television station, a broadcast that nobody can stop, and a shadow that does not remember her name. Three rooms in three dimensions painted in four tones, and a trail that breaks them. In Spanish.",
+    tags: ["original", "3D", "horror"],
+  },
+  {
     href: "/demos/bass-opening",
     title: "Beneath a Steel Sky · Opening",
     text: "The CD introduction and the first three screens: take the bar, open the door and bring Joey back to life. In Spanish.",

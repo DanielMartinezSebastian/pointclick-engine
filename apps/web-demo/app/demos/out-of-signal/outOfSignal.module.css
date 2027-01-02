@@ -1,0 +1,34 @@
+.page {
+  --menu-font: var(--font-geist-mono), ui-monospace, monospace; --menu-display: var(--font-pixel), monospace; --menu-bg: #090909; --menu-panel: #090909; --menu-text: #f2f2f2; --menu-soft: #aaa; --menu-accent: #ffc857; --menu-line: #555;
+  --menu-head: #090909; --menu-foot: #090909; --menu-well: #090909; --menu-well-line: #333; --menu-well-head: #111; --menu-field: #090909; --menu-on-text: #ffc857; --menu-glow: none;
+  --menu-frame: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20fill%3D%22%23090909%22%20stroke%3D%22%23aaa%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-button: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20fill%3D%22%23090909%22%20stroke%3D%22%23777%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-button-on: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20fill%3D%22%23090909%22%20stroke%3D%22%23ffc857%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-button-press: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20fill%3D%22%23333%22%20stroke%3D%22%23f2f2f2%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E"); --menu-button-off: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2257%22%20height%3D%2257%22%20fill%3D%22%23090909%22%20stroke%3D%22%23333%22%20stroke-width%3D%223%22%2F%3E%3C%2Fsvg%3E");
+  --menu-toggle: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2284%22%20height%3D%2240%22%20viewBox%3D%220%200%2084%2040%22%3E%3Crect%20x%3D%222%22%20y%3D%224%22%20width%3D%2280%22%20height%3D%2232%22%20fill%3D%22%23090909%22%20stroke%3D%22%23777%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2212%22%20width%3D%2224%22%20height%3D%2216%22%20fill%3D%22%23777%22%2F%3E%3C%2Fsvg%3E"); --menu-toggle-on: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2284%22%20height%3D%2240%22%20viewBox%3D%220%200%2084%2040%22%3E%3Crect%20x%3D%222%22%20y%3D%224%22%20width%3D%2280%22%20height%3D%2232%22%20fill%3D%22%23090909%22%20stroke%3D%22%23ffc857%22%20stroke-width%3D%223%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%2212%22%20width%3D%2224%22%20height%3D%2216%22%20fill%3D%22%23ffc857%22%2F%3E%3C%2Fsvg%3E");
+  position: fixed; inset: 0; background: #090909; color: #f2f2f2; color-scheme: dark; font: 16px/1.45 var(--font-geist-mono), ui-monospace, monospace;
+}
+.game { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+/* The words go over the picture, above the bar, and never under a thumb. */
+.said { position: absolute; z-index: 3; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: min(92vw, 34em); margin: 0; padding: 0.35em 0.8em; background: #090909; text-align: center; text-wrap: balance; font-size: 1.1em; pointer-events: none; }
+.said small { display: block; color: #aaa; font-size: 0.72em; letter-spacing: 0.14em; }
+.bar { position: absolute; z-index: 3; inset: auto 0 0; display: flex; justify-content: space-between; align-items: end; padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.bar span { display: flex; gap: 8px; }
+.bar button { box-sizing: border-box; width: 48px; height: 48px; display: grid; place-items: center; padding: 8px; border: 2px solid #aaa; background: #090909; color: #f2f2f2; cursor: pointer; }
+.bar button[aria-pressed="true"] { border-color: #ffc857; color: #ffc857; }
+.bar button:focus-visible { outline: 2px solid #ffc857; outline-offset: 2px; }
+.bar svg { width: 24px; height: 24px; fill: currentColor; }
+.carried { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.carried img { display: block; width: 28px; height: 28px; image-rendering: pixelated; }
+/* She is at the right of the picture, and the title at its left; standing, she is above and the title below. */
+.cover { display: grid; justify-items: start; align-items: center; padding: 0 7vw; background: #090909 url("/assets/demos/out-of-signal/cover.webp") 50% 50% / cover no-repeat; image-rendering: pixelated; }
+.title { display: grid; gap: 22px; justify-items: center; align-content: center; width: min(86vw, 340px); padding: 22px; background: #090909; }
+.title h1, .end h1 { margin: 0; font: clamp(40px, 11vmin, 76px)/0.95 var(--font-pixel), monospace; text-align: center; }
+.title p { margin: 0; color: #aaa; font-size: 13px; text-align: center; }
+.title > div { width: 100%; }
+.end { position: absolute; inset: 0; display: grid; gap: 24px; place-content: center; justify-items: center; padding: 24px; background: #090909; text-align: center; }
+.end p { max-width: 30em; margin: 0; animation: come 1.2s both; }
+.end .credits { color: #aaa; font-size: 13px; }
+@media (max-aspect-ratio: 1) { .cover { justify-items: center; align-items: end; padding: 0 0 max(24px, env(safe-area-inset-bottom)); background: #090909 url("/assets/demos/out-of-signal/cover-tall.webp") 50% 0 / cover no-repeat; } }
+/* Three choices do not fit beside their name on a phone. */
+@media (max-width: 560px) { .page [role="group"] { flex-wrap: wrap; padding: 8px 0; } .page [role="group"] > span { flex: 1 1 100% !important; } .page [role="group"] button { flex: 1; } }
+@keyframes come { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .end p { animation: none; } }

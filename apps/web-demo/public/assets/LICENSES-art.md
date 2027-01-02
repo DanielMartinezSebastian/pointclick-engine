@@ -13,6 +13,7 @@ without asking or giving credit. Most of them were generated with AI and then cu
 
 | Files | How they were made |
 |---|---|
+| `demos/out-of-signal/*` | Two drawings of 16 pixels, and the cover, taken from the game itself: see `lab/signal/vera.glb` below |
 | `demos/last-light/*`, except `ship/`, `lighthouse/`, `coast/`, `lookout/` and `radio*` | Paintings generated with Codex, and CC0 models drawn as pixel art: see its `README.md`, which names the authors of the models |
 | `site/*`, `trophy/`, `key/`, `gameboy/`, `walldoor/` | Backgrounds and objects of the small demos, painted from scratch with Codex (`site-backgrounds.md`) and cut by `scripts/site-art.mjs` |
 | `demos/night-forest/*` | Layers generated with Codex (`forest-night.md`), cut by `forest-layers.mjs` |
