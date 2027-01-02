@@ -5,6 +5,16 @@ import { useEffect } from "../game";
 
 import { disposeSpriteTextures } from "../sprite/characterTextures";
 
+/**
+ * Paints what is seen now, out of turn. Whoever has taken over the painting (the effects of the camera, a pass of the game: `useFrame` with a priority) does it, as in any other frame,
+ * with no time gone by.
+ */
+export function paintGame(state: RootState): void {
+  const { gl, scene, camera, internal } = state;
+  if (internal.priority === 0) { gl.render(scene, camera); return; }
+  for (const { ref, priority, store } of internal.subscribers) if (priority > 0) ref.current(store.getState(), 0);
+}
+
 /** R3F state of the mounted viewport of each game. It is asked for each time: a scene can bring another camera. */
 const canvases = scoped<(() => RootState) | null>(() => null);
 
@@ -26,7 +36,7 @@ export function GameCanvasControl() {
   }, [get]);
   useEffect(() => {
     if (!paused) return;
-    const frame = requestAnimationFrame(() => { const { gl, scene, camera } = get(); gl.render(scene, camera); });
+    const frame = requestAnimationFrame(() => { paintGame(get()); });
     return () => cancelAnimationFrame(frame);
   }, [paused, size, dpr, get]);
   return null;
@@ -44,12 +54,12 @@ export const gameCanvasRect = () => canvases.get()?.().gl.domElement.getBounding
 export function copyGameFrame(target: HTMLCanvasElement): boolean {
   const current = canvases.get()?.();
   if (!current) return false;
-  const { gl, scene, camera } = current;
+  const { gl } = current;
   const source = gl.domElement, ctx = target.getContext("2d");
   if (!ctx || !source.width || !source.height) return false;
   target.width = source.width;
   target.height = source.height;
-  gl.render(scene, camera);
+  paintGame(current);
   ctx.drawImage(source, 0, 0);
   return true;
 }
